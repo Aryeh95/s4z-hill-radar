@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-16)
 
 - A climb that starts before its KOM no longer includes a near-flat approach: the run-up before the segment is kept only while it averages 2% or more. Mostly with **Include gentle climbs** on, e.g. River Rising (Colorado River Sunrise) now starts at the KOM instead of 380 m earlier (3.5% → 5.6%), and the Zwift KOM on Big Foot Hills drops 660 m at 1% (3.6% → 5.5%). Real run-ups stay (Jarvis, Leith Hill, Ventoux, the Radio Tower from the Three Sisters).
 - Video routes: climbs are now named after their KOMs, as in the game, on 20 of the 21 routes (31 KOMs; before, only the main climb of 11 routes was named, after the route). For example River Rising and Onion Climb on Colorado River Sunrise, Kiva Climb and Overlook Climb on The Hogsback, Watchtower Climb on Glen Canyon. They count at any uphill grade like Zwift's KOMs (Onion Climb averages 2.8%), and the KOM's start is flagged where the climb starts earlier.
@@ -13,7 +13,6 @@
 - The climb count now shows the total, and the lap the total laps where there's a finish: "Climb 3 · 3/5 · lap 2/3". In free ride on a lapped route the total is the climbs to the end of the lap you're on.
 - Riding on after an event ends: the rest of that lap's climbs show once you're past the finish, and the next lap's once it starts, like free ride. A climb that crosses the finish ends at the finish line during the event; the part after it shows as its own climb (if it's a climb by itself) only if you ride on. Before, nothing showed after the finish, and a new lap could show the event's last lap again.
 - New live climb stat **Est. time to top**: your pace on the climb so far, adjusted for the grade left, so it allows for a steeper (or easier) finish.
-- Live climb stat slots can be turned off; the stats shown share the row.
 - While climbing, hovering the profile shows how far ahead of you (or behind) the point is, instead of the distance from the bottom.
 - The profile's terrain is drawn once per climb and kept; only your position, the dimmed part and other riders are redrawn on each update (less work for Sauce's window).
 - Fixed shape naming for the full Jungle CCW Climb (one route listed it as Jungle Climb, so it was left unnamed on other routes).
