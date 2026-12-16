@@ -319,8 +319,9 @@ function portalGateDistance(road, total, reverse) {
     return d > total * 0.25 && d <= total + 1 ? Math.min(d, total) : undefined;
 }
 
-// Video route: the whole road, from Hill Radar's copy (video-roads.mjs). Its timed segment
-// (the main climb, where there is one) is named after the route.
+// Video route: the whole road, from Hill Radar's copy (video-roads.mjs), with its KOMs (named as
+// in the game; the route's name where the data has none). They're KOMs, so they count at any
+// uphill grade, like Zwift's world KOMs.
 function buildVideoCourse(state, key) {
     const road = videoRoad(state.roadId);
     if (!road) {
@@ -329,7 +330,7 @@ function buildVideoCourse(state, key) {
     return {key, mode: 'road', video: true, name: road.name, courseId: videoCourseId, reverse: false,
             road: {id: road.id, curvePath: {roadPercentToOffset: p => videoRoadOffset(road, p)}},
             distances: road.distances.slice(), elevations: road.elevations.slice(),
-            segments: road.segments.map(x => ({name: road.name, start: x.start, end: x.end}))};
+            segments: road.segments.map(x => ({name: x.name || road.name, start: x.start, end: x.end, kom: true}))};
 }
 
 async function buildCourse(state, key) {

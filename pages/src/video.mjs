@@ -26,7 +26,8 @@ function decode(s) {
 const cache = new Map();
 
 /**
- * {id, name, distances, elevations, segments: [{start, end}]} for a video road, or null.
+ * {id, name, distances, elevations, segments: [{start, end, name}]} for a video road, or null.
+ * Segments are its KOMs (name: the KOM's, or null for older data, which had one per route).
  * distances/elevations are the road's control points (m), in road order.
  */
 export function videoRoad(roadId) {
@@ -45,7 +46,7 @@ export function videoRoad(roadId) {
                 name: r.name,
                 distances,
                 elevations,
-                segments: r.segments.map(([start, end]) => ({start, end})),
+                segments: r.segments.map(([start, end, name]) => ({start, end, name: name || null})),
             });
         }
     }

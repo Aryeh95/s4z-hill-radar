@@ -367,7 +367,7 @@ function maxGradeOver(e, step, a, b, window=100) {
 // time-trial course segment, still need 3%. All need the score for the chosen size,
 // which also means they have to go uphill.
 function segmentMinGrade(seg, o) {
-    return /\bKOM\b/i.test(seg.name || '') ? Math.min(o.komMinGrade, o.minGrade) : o.minGrade;
+    return seg.kom || /\bKOM\b/i.test(seg.name || '') ? Math.min(o.komMinGrade, o.minGrade) : o.minGrade;
 }
 
 // Segments only ever extend a climb, never shorten it. Segments that are not

@@ -58,7 +58,7 @@ The portal climb is shown as one climb with its name (e.g. Ski Lift Climb, Caube
 
 ### Video routes
 
-Zwift's video routes (Zwift Plus) work like the Climb Portal: each route is one road, shown with its climbs, live stats and summary as on any route. The main climb's timed segment is named after the route (e.g. Col du Galibier, Lautaret; Sa Calobra); other climbs are numbered. Until Sauce has the video routes' road data, Hill Radar uses its own copy of the routes released so far (`pages/src/video-roads.mjs`); routes Zwift adds later need a Hill Radar update. Video routes need Sauce 2.4.0-alpha.7 or newer.
+Zwift's video routes (Zwift Plus) work like the Climb Portal: each route is one road, shown with its climbs, live stats and summary as on any route. Climbs are named after the route's KOMs, as in the game (e.g. River Rising and Onion Climb on Colorado River Sunrise, Kiva Climb and Overlook Climb on The Hogsback, Coll dels Reis on Sa Calobra), and start earlier than the KOM where the climbing does, with the segment's start marked. Climbs without a KOM are numbered. A few very short KOMs (e.g. San Miguel Kicker, 357 m) are too small to count as climbs. Until Sauce has the video routes' road data, Hill Radar uses its own copy of the routes released so far (`pages/src/video-roads.mjs`); routes Zwift adds later need a Hill Radar update. Video routes need Sauce 2.4.0-alpha.7 or newer.
 
 ### Climb names and official segments
 

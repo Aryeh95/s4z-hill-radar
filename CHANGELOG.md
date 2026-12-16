@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Video routes: climbs are now named after their KOMs, as in the game, on 20 of the 21 routes (31 KOMs; before, only the main climb of 11 routes was named, after the route). For example River Rising and Onion Climb on Colorado River Sunrise, Kiva Climb and Overlook Climb on The Hogsback, Watchtower Climb on Glen Canyon. They count at any uphill grade like Zwift's KOMs (Onion Climb averages 2.8%), and the KOM's start is flagged where the climb starts earlier.
 - Live climb stats: up to 8 (was 4), each slot can be off; they fill rows of up to 4.
 - Settings for a feature that's off are hidden (e.g. the summary's stats and how long it shows while the climb summary is off, the live stats while they're off, the zoom length while zoom is off).
 - New setting **Zoom long climbs** (off by default): on climbs longer than a length you set (3 km or mi by default), the profile shows the next 1, 2 or 5 km (or miles, with imperial units) in detail, so short kickers and easier bits stand out, with the whole climb in the gradient colors in a strip underneath, the part shown boxed and your position marked.
