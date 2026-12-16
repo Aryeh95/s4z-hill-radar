@@ -40,6 +40,7 @@ const DEFAULTS = {
     trimWindow: 100,        // m, window used to trim flat ends off a climb
     trimGrade: 0.02,        // ends flatter than this (or half the climb's grade) are trimmed
     snapDistance: 100,      // m, a climb's ends move to the real top/bottom within this distance
+    runUpGrade: 0.02,       // a climb that starts before its segment keeps only run-up averaging this
 };
 
 
@@ -435,6 +436,33 @@ function snapToSummit(profile, [a, b, segment], o) {
 
 
 /**
+ * A climb that starts before its official segment keeps the run-up only where it climbs: the
+ * climb starts at the earliest point from which the run-up to the segment averages at least
+ * o.runUpGrade (2%). A near-flat approach is left off (e.g. River Rising with gentle climbs on, the
+ * 657 m at 1% before the Zwift KOM on Big Foot Hills); a real run-up stays (Jarvis, 317 m at 2.4%).
+ */
+function trimRunUp(profile, [a, b, segment, detectedLength], o) {
+    if (!segment || !(o.runUpGrade > 0)) {
+        return [a, b, segment, detectedLength];
+    }
+    const {raw, step} = profile;
+    // The step at or just before the segment's start, so the climb never starts after it
+    const s = Math.floor((segment.start - profile.start) / step + 1e-9);
+    if (s <= a || s >= b) {
+        return [a, b, segment, detectedLength];
+    }
+    let start = s;
+    for (let i = a; i < s; i++) {
+        if ((raw[s] - raw[i]) / ((s - i) * step) >= o.runUpGrade) {
+            start = i;
+            break;
+        }
+    }
+    return [start, b, segment, detectedLength];
+}
+
+
+/**
  * Detect climbs in a profile made by buildProfile().
  * options.segments: [{start, end, ...}] official climb segments (e.g. Zwift KOMs) on
  * the same distance scale. Climbs from a segment carry it as `climb.segment`.
@@ -468,7 +496,7 @@ export function detectClimbs(profile, options={}) {
     if (o.segments && o.segments.length) {
         ranges = applySegments(ranges, o.segments, profile, o);
     }
-    ranges = ranges.map(r => snapToSummit(profile, r, o));
+    ranges = ranges.map(r => trimRunUp(profile, snapToSummit(profile, r, o), o));
     ranges.sort((x, y) => x[0] - y[0]);
     return ranges.map(([a, b, segment, detectedLength], index) => {
         const length = (b - a) * step;

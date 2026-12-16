@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A climb that starts before its KOM no longer includes a near-flat approach: the run-up before the segment is kept only while it averages 2% or more. Mostly with **Include gentle climbs** on, e.g. River Rising (Colorado River Sunrise) now starts at the KOM instead of 380 m earlier (3.5% → 5.6%), and the Zwift KOM on Big Foot Hills drops 660 m at 1% (3.6% → 5.5%). Real run-ups stay (Jarvis, Leith Hill, Ventoux, the Radio Tower from the Three Sisters).
 - Video routes: climbs are now named after their KOMs, as in the game, on 20 of the 21 routes (31 KOMs; before, only the main climb of 11 routes was named, after the route). For example River Rising and Onion Climb on Colorado River Sunrise, Kiva Climb and Overlook Climb on The Hogsback, Watchtower Climb on Glen Canyon. They count at any uphill grade like Zwift's KOMs (Onion Climb averages 2.8%), and the KOM's start is flagged where the climb starts earlier.
 - Live climb stats: up to 8 (was 4), each slot can be off; they fill rows of up to 4.
 - Settings for a feature that's off are hidden (e.g. the summary's stats and how long it shows while the climb summary is off, the live stats while they're off, the zoom length while zoom is off).

@@ -672,3 +672,23 @@ test('lap comparison: time by distance, previous and best attempts', () => {
     assert.equal(formatDelta(-4.2), '−0:04');
     assert.equal(formatDelta(72), '+1:12');
 });
+
+test('a climb that starts before its KOM keeps the run-up only where it climbs (2%)', () => {
+    const run = (pieces, seg, minGrade) => {
+        const {distances, elevations} = makeProfile(pieces);
+        const p = buildProfile(distances, elevations);
+        const segments = [{name: 'Test KOM', ...seg}];
+        const opts = {segments, minGrade, minScore: DETECTION_SCORES.small};
+        const find = o => detectClimbs(p, {...opts, ...o}).find(c => c.segment);
+        return {before: find({runUpGrade: 0}), after: find({})};
+    };
+    // Near-flat approach (1.9% for 800 m) before a 6% KOM, with gentle climbs on: left off
+    const flat = run([[1000, 0], [800, 0.019], [600, 0.06], [1000, 0]], {start: 1800, end: 2400}, 0.015);
+    assert.ok(flat.before.start < 1700, `precondition: the approach was part of the climb (${flat.before.start})`);
+    assert.ok(flat.after.start <= 1800 && flat.after.start > 1760, `starts at the KOM: ${flat.after.start}`);
+    assert.ok(flat.after.avgGrade > flat.before.avgGrade);
+    // A real run-up (2.4% for 400 m, like Jarvis) stays
+    const real = run([[1000, 0], [400, 0.024], [1000, 0.05], [1000, 0]], {start: 1400, end: 2400});
+    assert.ok(real.before.start < 1300, `precondition: run-up found (${real.before.start})`);
+    assert.equal(real.after.start, real.before.start);
+});
