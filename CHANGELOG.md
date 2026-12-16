@@ -2,22 +2,27 @@
 
 ## 0.6.0 (2026-12-16)
 
-- A climb that starts before its KOM no longer includes a near-flat approach: the run-up before the segment is kept only while it averages 2% or more. Mostly with **Include gentle climbs** on, e.g. River Rising (Colorado River Sunrise) now starts at the KOM instead of 380 m earlier (3.5% → 5.6%), and the Zwift KOM on Big Foot Hills drops 660 m at 1% (3.6% → 5.5%). Real run-ups stay (Jarvis, Leith Hill, Ventoux, the Radio Tower from the Three Sisters).
-- Video routes: climbs are now named after their KOMs, as in the game, on 20 of the 21 routes (31 KOMs; before, only the main climb of 11 routes was named, after the route). For example River Rising and Onion Climb on Colorado River Sunrise, Kiva Climb and Overlook Climb on The Hogsback, Watchtower Climb on Glen Canyon. They count at any uphill grade like Zwift's KOMs (Onion Climb averages 2.8%), and the KOM's start is flagged where the climb starts earlier.
-- Live climb stats: up to 8 (was 4), each slot can be off; they fill rows of up to 4.
-- Settings for a feature that's off are hidden (e.g. the summary's stats and how long it shows while the climb summary is off, the live stats while they're off, the zoom length while zoom is off).
-- New setting **Zoom long climbs** (off by default): on climbs longer than a length you set (3 km or mi by default), the profile shows the next 1, 2 or 5 km (or miles, with imperial units) in detail, so short kickers and easier bits stand out, with the whole climb in the gradient colors in a strip underneath, the part shown boxed and your position marked.
-- Climb comparisons: new stats **time vs last time** and **time vs best time** (live, at the same point on the climb, and in the summary) and **avg power vs last time** (summary), against your earlier times up the same climb in this ride, green when ahead and red when behind. The same climb is recognised on every lap and when a route repeats it within a lap (e.g. the Montmartre KOM three times on Sacré Trois!).
-- The upcoming climbs list has every climb ahead: the setting is how many rows show (up to 10), and the list scrolls with the mouse wheel for the rest, with a fade at the bottom while there's more.
-- **Color the grade number** now reads on every Sauce theme: the color keeps its hue and only gets darker (light themes) or lighter (dark ones) as needed to stand out from the panel. Before, it assumed a dark panel, so greens and yellows nearly vanished on the Light and Aqua themes, and some colors on the default and Watermelon themes.
-- The climb count now shows the total, and the lap the total laps where there's a finish: "Climb 3 · 3/5 · lap 2/3". In free ride on a lapped route the total is the climbs to the end of the lap you're on.
-- Riding on after an event ends: the rest of that lap's climbs show once you're past the finish, and the next lap's once it starts, like free ride. A climb that crosses the finish ends at the finish line during the event; the part after it shows as its own climb (if it's a climb by itself) only if you ride on. Before, nothing showed after the finish, and a new lap could show the event's last lap again.
-- New live climb stat **Est. time to top**: your pace on the climb so far, adjusted for the grade left, so it allows for a steeper (or easier) finish.
-- While climbing, hovering the profile shows how far ahead of you (or behind) the point is, instead of the distance from the bottom.
-- The profile's terrain is drawn once per climb and kept; only your position, the dimmed part and other riders are redrawn on each update (less work for Sauce's window).
-- Fixed shape naming for the full Jungle CCW Climb (one route listed it as Jungle Climb, so it was left unnamed on other routes).
-- Turning **Show other riders** off now stops following all riders' positions.
-- NP: the 30 s rolling window stays exactly 30 s when updates arrive unevenly.
+### New
+- **Zoom long climbs** (off by default): on long climbs, the profile shows the next 1, 2 or 5 km (or mi) in detail, with the whole climb in a strip underneath.
+- **Climb comparisons:** time vs last and best time, and avg power vs last time, against earlier times up the same climb in the ride (every lap, or repeats like the Montmartre KOM on Sacré Trois!).
+- **Est. time to top** live stat, from your pace so far adjusted for the grade left.
+- **Up to 8 live stats**, any slot off.
+- **Video routes:** climbs named after their in-game KOMs (31 KOMs on 20 routes, e.g. River Rising and Onion Climb).
+
+### Improved
+- Climb and lap totals, e.g. "3/5 · lap 2/3".
+- Riding on after an event: the rest of the lap's climbs show past the finish; a climb crossing the finish ends at the line during the event.
+- Upcoming climbs list holds every climb ahead and scrolls; the setting is the rows shown.
+- A near-flat approach is no longer counted before a KOM (run-up kept only where it averages 2%+).
+- Hover shows distance ahead of or behind you while climbing.
+- Settings for features that are off are hidden.
+- **Color the grade number** reads on every Sauce theme.
+- Less redrawing: the profile's terrain is drawn once per climb.
+
+### Fixed
+- Jungle CCW Climb named on other routes again.
+- **Show other riders** off stops following riders' positions.
+- NP's 30 s window stays exactly 30 s.
 
 ## 0.5.0 (2026-11-11)
 
