@@ -5,7 +5,7 @@ import {buildProfile, detectClimbs, riderProgress, currentOrNextClimb, climbChun
         DETECTION_SCORES} from './climbs.mjs';
 import {ClimbEffort, ClimbHistory, formatDuration, formatDelta, estimateTimeLeft} from './effort.mjs';
 import {gradeColor, gradeTextColor, parseRgb} from './colors.mjs';
-import {fallbackClimbName, climbNameByShape} from './names.mjs';
+import {fallbackClimbName, climbNameByShape, climbNameFromKom, komStep} from './names.mjs';
 import {portalClimbs} from './climb-names.mjs';
 import {isVideoRoad, videoRoad, videoRoadOffset, videoCourseId} from './video.mjs';
 import * as C from './course.mjs';
@@ -397,6 +397,14 @@ function nameClimbs() {
                 length: c.length,
                 shape: Array.from({length: 11}, (_, i) => elevationAt(profile, c.start + c.length * i / 10) - c.startElevation),
             });
+        }
+        if (!c.name && !course.portal && !course.video) {
+            // Part of an official KOM the route doesn't list (e.g. joined partway up)
+            const elevations = [];
+            for (let d = c.start; d <= c.end + 1e-6; d += komStep) {
+                elevations.push(elevationAt(profile, d));
+            }
+            c.name = climbNameFromKom(course.courseId, elevations);
         }
     }
 }

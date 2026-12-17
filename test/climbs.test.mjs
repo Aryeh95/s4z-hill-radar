@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {buildProfile, detectClimbs, riderProgress, climbChunks, currentOrNextClimb,
         autoChunkLength, portalClimbStart, portalClimbEnd, climbsFromStart, detectClimbsSplit, DETECTION_SCORES} from '../pages/src/climbs.mjs';
 import {gradeColor, gradeTextColor, SCHEMES, contrastRatio, parseRgb} from '../pages/src/colors.mjs';
-import {routeKey, fallbackClimbName, climbNameByShape} from '../pages/src/names.mjs';
+import {routeKey, fallbackClimbName, climbNameByShape, climbNameFromKom} from '../pages/src/names.mjs';
+import {komProfiles} from '../pages/src/kom-profiles.mjs';
 import {climbShapes} from '../pages/src/climb-names.mjs';
 import {formatDistance, formatElevation, formatGrade, resolveImperial, toText} from '../pages/src/units.mjs';
 
@@ -691,4 +692,24 @@ test('a climb that starts before its KOM keeps the run-up only where it climbs (
     const real = run([[1000, 0], [400, 0.024], [1000, 0.05], [1000, 0]], {start: 1400, end: 2400});
     assert.ok(real.before.start < 1300, `precondition: run-up found (${real.before.start})`);
     assert.equal(real.after.start, real.before.start);
+});
+
+test('climbs on part of an official KOM the route doesn\'t list are named after it', () => {
+    // A 3 km KOM (every 20 m), 2% then 8%
+    const kom = Array.from({length: 151}, (_, i) => 100 + (i < 75 ? i * 0.4 : 30 + (i - 75) * 1.6));
+    const profiles = [[6, 'Test KOM', kom]];
+    const slice = (a, b) => kom.slice(a, b + 1);
+    // Joining partway up and riding to the top (Mountain Mash on the Epic KOM Reverse): 70% of it
+    assert.equal(climbNameFromKom(6, slice(45, 150), profiles), 'Test KOM (partial)');
+    // Starting a little before the KOM (flat run-in) and riding most of it (Tides and Temples)
+    assert.equal(climbNameFromKom(6, [100, 100, 100, ...slice(0, 110)], profiles), 'Test KOM (partial)');
+    // Nearly all of it: the KOM's own name
+    assert.equal(climbNameFromKom(6, slice(5, 150), profiles), 'Test KOM');
+    // A short piece (under half the KOM) isn't that KOM
+    assert.equal(climbNameFromKom(6, slice(100, 150), profiles), null);
+    // Another world, or a different road (10 m higher), no
+    assert.equal(climbNameFromKom(7, slice(45, 150), profiles), null);
+    assert.equal(climbNameFromKom(6, slice(45, 150).map(x => x + 10), profiles), null);
+    // The bundled table: the Epic KOM Reverse is in it
+    assert.ok(komProfiles.some(([course, name]) => course === 6 && name === 'Epic KOM Reverse'));
 });

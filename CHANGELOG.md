@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The 2 km climb up to the Leith Hill segment in London is named "Leith Hill Approach" (Greatest London Loop, Triple Loops, Surrey Hills, Leith Hill After Party).
+- The climb up the elevated glass road on Hudson Hustle is named "Sky Road Climb", matching "Harlem Hill + Sky Road Climb" on routes that ride all of Harlem Hill first.
+- Climbs that ride half or more of an official KOM their route doesn't list are named after it, as "<KOM> (partial)": e.g. Epic KOM Reverse (partial) on Mountain Mash, Big Loop Reverse, The Mega Pretzel and ZG25 Queen; Epic KOM (partial) on Tides and Temples and Mayan Mash; Zwift KOM (partial) at the start of Downtown Eruption. 25 climbs on 24 routes that had no name.
+- Climb names from Brian Mudge's S4Z mods v0.4.6–0.4.8 for Three Step Sisters (Dirty Sorpresa Climb, Epic KOM Reverse - Start to Jungle Intersection), Urumaze (Pain Cavern Climb, Festival Harbor Climb CW) and Pacific Pursuit (Jungle to Windmill Climb, Ramp out of Desert).
+
 ## 0.6.0 (2026-12-16)
 
 ### New

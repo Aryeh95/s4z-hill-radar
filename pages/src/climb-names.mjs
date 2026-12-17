@@ -123,6 +123,8 @@ export const brianMudgeClimbs = [
     ["ocean lava cliffside loop", "Epic KOM Reverse - Start to Jungle Intersection", 9000, 1200],
     ["out and back again", "Dirty Sorpresa Climb", 31700, 600],
     ["outer scotland", "Castle Loop Climb", 4500, 450],
+    ["pacific pursuit", "Jungle to Windmill Climb", 19800, 1600],
+    ["pacific pursuit", "Ramp out of Desert", 42200, 880],
     ["park perimeter loop", "Harlem Hill Climb", 3100, 700],
     ["park perimeter loop", "Kicker to Park Finish", 9400, 350],
     ["park perimeter reverse", "East Side Drive Climb", 7000, 400],
@@ -188,6 +190,8 @@ export const brianMudgeClimbs = [
     ["the uber pretzel", "Jungle to Windmill Climb", 32600, 1600],
     ["the uber pretzel", "Epic KOM Reverse - Start to Jungle Intersection", 109300, 1200],
     ["three sisters reverse", "Dirty Sorpresa Climb", 15300, 600],
+    ["three step sisters", "Dirty Sorpresa Climb", 10100, 600],
+    ["three step sisters", "Epic KOM Reverse - Start to Jungle Intersection", 14200, 1200],
     ["three village loop", "Suki Climb 1", 3860, 2900],
     ["tick tock", "Ramp out of Desert", 9900, 880],
     ["tire-bouchon", "Start Pens Lead-In to Petit KOM Banner", 0, 3100],
@@ -204,6 +208,8 @@ export const brianMudgeClimbs = [
     ["turf n surf", "Festival Harbor Climb CCW", 14000, 2000],
     ["turf n surf", "Pain Cavern Climb", 21500, 2160],
     ["two bridges loop", "Deadman's Curve Climb", 5010, 650],
+    ["urumaze", "Pain Cavern Climb", 3200, 2160],
+    ["urumaze", "Festival Harbor Climb CW", 18500, 2500],
     ["volcano flat reverse", "Dirty Sorpresa Climb", 4900, 600],
     ["waisted 8", "Dirty Sorpresa Climb", 10100, 600],
     ["wandering flats", "Pen to Village Climb (Makuri)", 19800, 1400],
@@ -227,6 +233,10 @@ export const extraClimbs = [
     ["Bologna Time Trial", "San Luca", 5900, 2020],
     // From the dip after The Grade to the Epic KOM finish
     ["Watt Goes Up Must Come Down", "Epic KOM - Last Kilometer", 33360, 1020],
+    // The road up from the valley to the start of the Leith Hill segment
+    ["Greatest London Loop", "Leith Hill Approach", 13480, 2000],
+    // Off Harlem Hill up the elevated glass road (Brian Mudge's "Sky Road")
+    ["Hudson Hustle", "Sky Road Climb", 4300, 700],
 ];
 
 
@@ -287,6 +297,9 @@ export const portalClimbs = {
 // elevation gained at each tenth of the climb (m)]. Generated from Sauce's route data
 // (2.4.0-alpha.6, 386 routes) with the climb detection in climbs.mjs.
 export const climbShapes = [
+    [7, "Leith Hill Approach", 11.4, 94.2, 2000, [0, 11.5, 26.7, 38.3, 44.6, 51.1, 57.6, 61.7, 66.3, 75.1, 82.8]],
+    [7, "Leith Hill Approach", 11.5, 94.3, 2020, [0, 10.7, 26.1, 37.9, 44.4, 51, 57.5, 61.6, 66.3, 75.5, 82.8]],
+    [8, "Sky Road Climb", 81.6, 115.1, 700, [0, 3.2, 6.5, 10.3, 14.1, 18.2, 22.1, 25.9, 29.2, 31.7, 33.5]],
     [2, "E Main St Climb", 7.9, 54.2, 1220, [0, 3.6, 9.8, 15.9, 20.8, 22, 25.4, 30.4, 36.2, 43.1, 46.3]],
     [2, "E Main St Climb", 7.9, 54.2, 1240, [0, 3.3, 9.3, 15.5, 20.8, 21.9, 25.3, 30.5, 36.3, 43.3, 46.3]],
     [2, "E Main St Climb", 7.9, 54.1, 1200, [0, 3.4, 9.6, 15.5, 20.7, 21.6, 25, 29.8, 35.4, 41.9, 46.2]],

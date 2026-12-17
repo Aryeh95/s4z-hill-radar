@@ -2,6 +2,7 @@
 // Pure module (no Sauce imports).
 
 import {brianMudgeClimbs, extraClimbs, climbShapes} from './climb-names.mjs';
+import {komProfiles, komStep} from './kom-profiles.mjs';
 
 /**
  * Normalize a route name so small differences still match, e.g.
@@ -92,3 +93,68 @@ export function climbNameByShape(courseId, climb, shapes=climbShapes) {
     }
     return names.size === 1 ? names.values().next().value : null;
 }
+
+
+// A climb that rides part of an official KOM (e.g. Mountain Mash joins the Epic KOM Reverse partway
+// up, so the route doesn't list the segment; Tides and Temples takes the Epic KOM's lower 6.6 km)
+// is named after it: by its elevation matching a stretch of the KOM's. The climb can run on a
+// little past the KOM, but most of it (70%) must be on it. Half the KOM or more gets
+// "<KOM> (partial)"; nearly all of it, the KOM's own name; less than half stays unnamed (a short
+// piece of a long KOM isn't that KOM).
+const komMatch = {rms: 1, firstPoint: 6, part: 0.5, whole: 0.9, onKom: 0.7};
+
+function decodeProfile(s) {
+    const out = [];
+    let x = 0;
+    for (const v of s.split(',')) {
+        x += Number(v);
+        out.push(x / 10);
+    }
+    return out;
+}
+
+let komCache = null;
+
+/**
+ * elevations: the climb's elevation every `step` m (komStep) from its start to its top.
+ * Returns the KOM name, "<KOM> (partial)", or null. Several KOMs that fit: the closest.
+ */
+export function climbNameFromKom(courseId, elevations, profiles=komProfiles) {
+    if (courseId == null || !Array.isArray(elevations) || elevations.length < 5) {
+        return null;
+    }
+    if (profiles === komProfiles) {
+        komCache ||= komProfiles.map(([course, name, e]) => [course, name, decodeProfile(e)]);
+    }
+    const list = profiles === komProfiles ? komCache : profiles;
+    const n = elevations.length;
+    let best = null;
+    for (const [course, name, k] of list) {
+        if (course !== courseId) {
+            continue;
+        }
+        const m = k.length;
+        // Climb point i is KOM point i + shift
+        for (let shift = -(n - 1); shift < m; shift++) {
+            const i0 = Math.max(0, -shift);
+            const i1 = Math.min(n, m - shift);
+            const len = i1 - i0;
+            const cover = (len - 1) / (m - 1);
+            if (cover < komMatch.part || len < n * komMatch.onKom ||
+                Math.abs(k[i0 + shift] - elevations[i0]) > komMatch.firstPoint) {
+                continue;
+            }
+            let sq = 0;
+            for (let i = i0; i < i1; i++) {
+                sq += (k[i + shift] - elevations[i]) ** 2;
+            }
+            const rms = Math.sqrt(sq / len);
+            if (rms <= komMatch.rms && (!best || rms < best.rms)) {
+                best = {name, rms, cover};
+            }
+        }
+    }
+    return best ? (best.cover >= komMatch.whole ? best.name : `${best.name} (partial)`) : null;
+}
+
+export {komStep};
