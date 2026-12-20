@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 (2026-12-20)
+
+### Live stats and comparisons
+- Live stats and climb summaries now work without a selected route when Sauce can locate you on the current road.
+- Climb Portal comparisons now require the same road, direction and difficulty.
+- Starting more than 15 m into a climb counts as a partial effort and no longer sets a best time.
+- Starting a new ride clears the previous ride's comparisons.
+
+### Route tracking
+- Switching riders or worlds clears the remembered route.
+- If you change routes while one is loading, the earlier route can no longer replace the current one.
+
+### Climb names
 
 - The 2 km climb up to the Leith Hill segment in London is named "Leith Hill Approach" (Greatest London Loop, Triple Loops, Surrey Hills, Leith Hill After Party).
 - The climb up the elevated glass road on Hudson Hustle is named "Sky Road Climb", matching "Harlem Hill + Sky Road Climb" on routes that ride all of Harlem Hill first.
