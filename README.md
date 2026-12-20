@@ -50,7 +50,7 @@ The **Climb detection** setting picks the smallest climbs shown:
 
 Climbs continue through dips and short descents, so a climb with a dip in the middle shows as one climb. Flat or gentle run-ups are trimmed off the ends, and each climb starts at its real bottom and ends at its real top.
 
-Detection works on routes and events (including multi-lap and distance-based events). When riding without a route, it uses the current road, with the road's official segments for names. The same happens on a new route that Sauce doesn't have yet (Zwift sometimes releases routes before Sauce's data is updated): the climbs on the road you're on are shown, marked "this road only", until Sauce has the route.
+Detection works on routes and events (including multi-lap and distance-based events). When riding without a route, it uses the current road, with the road's official segments for names. Live stats and summaries work when Sauce can place you on that road. Changing roads ends tracking of an unfinished climb. The same happens on a new route that Sauce doesn't have yet (Zwift sometimes releases routes before Sauce's data is updated): the climbs on the road you're on are shown, marked "this road only", until Sauce has the route.
 
 ### Climb Portal
 
@@ -79,7 +79,7 @@ Climbs without an official segment are found from the elevation profile. When on
 
 You choose the stats: eight slots for the summary and eight for the live row (in rows of up to four), each any of time, average power, NP (Normalized Power, after 30 s on the climb), max power, average W/kg, VAM, average and max heart rate, average speed, cadence, energy (kJ), distance and climbed, or off. The live row also offers **estimated time to the top**: your pace on the climb so far, adjusted for the grade left (slower if it gets steeper, faster if it eases). With slots off, the live stats shown share the row.
 
-**Climb comparisons:** the stats **time vs last time** and **time vs best time** (live: at the same point on the climb; summary: the whole climb) and **avg power vs last time** (summary) compare you with your earlier times up the same climb in this ride, green when you're ahead and red when behind. The same climb is recognised wherever it comes: on every lap, or when a route repeats it (e.g. the Montmartre KOM three times on Sacré Trois!), by its official segment or else its start and end elevation. They need a full attempt from the bottom to compare, and are kept until you close Hill Radar or watch someone else.
+**Climb comparisons:** the stats **time vs last time** and **time vs best time** (live: at the same point on the climb; summary: the whole climb) and **avg power vs last time** (summary) compare you with your earlier times up the same climb in this ride, green when you're ahead and red when behind. The same climb is recognised wherever it comes: on every lap, or when a route repeats it (e.g. the Montmartre KOM three times on Sacré Trois!), by its official segment or else its start and end elevation. Comparisons allow up to 15 m of missed distance at the start. Climb Portal attempts must match the road, direction and difficulty. History clears when you close Hill Radar, watch someone else or start a new ride (detected when ride distance drops by more than 100 m).
 
 ## Settings
 

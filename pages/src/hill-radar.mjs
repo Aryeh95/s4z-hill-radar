@@ -8,6 +8,7 @@ import {gradeColor, gradeTextColor, parseRgb} from './colors.mjs';
 import {fallbackClimbName, climbNameByShape, climbNameFromKom, komStep} from './names.mjs';
 import {portalClimbs} from './climb-names.mjs';
 import {isVideoRoad, videoRoad, videoRoadOffset, videoCourseId} from './video.mjs';
+import {RideSession, climbKey, sameClimb} from './ride.mjs';
 import * as C from './course.mjs';
 import {resolveImperial, formatDistance, formatElevation, formatGrade, toText, metersPerMile} from './units.mjs';
 
@@ -98,10 +99,7 @@ function neededLaps(route, state) {
     return route?.supportedLaps ? Math.max(2, (state.laps || 0) + 2) : 1;
 }
 
-// Zwift/Sauce sometimes drop the routeId for a moment (e.g. when Sauce can't place
-// the rider on the route), so keep using the last route for a while.
-let lastRoute = null;
-const routeMemoryMs = 120000;
+const session = new RideSession();
 
 // routeId -> whether the route supports laps (learned when the route loads)
 const routeLapsSupport = new Map();
@@ -148,12 +146,7 @@ function routeCourseKey(state) {
         // Planned a lap or two past the rider, like free ride, to keep riding after the finish
         return `event:${state.eventSubgroupId}:${Math.max(2, (state.laps || 0) + 2)}`;
     }
-    let routeId = state.routeId;
-    if (routeId) {
-        lastRoute = {routeId, seen: Date.now()};
-    } else if (lastRoute && Date.now() - lastRoute.seen < routeMemoryMs) {
-        routeId = lastRoute.routeId;
-    }
+    const routeId = session.routeId(state);
     if (routeId) {
         const laps = routeLapsSupport.get(routeId) === false ? 1 : Math.max(2, (state.laps || 0) + 2);
         return `route:${routeId}:${laps}`;
@@ -180,8 +173,8 @@ async function getSegmentNames(ids) {
     return names;
 }
 
-async function buildRouteCourse(state, key) {
-    let routeId = state.routeId || (lastRoute && lastRoute.routeId);
+async function buildRouteCourse(state, key, request) {
+    let routeId = session.routeId(state);
     let eventLaps = null;
     let distance = null;
     if (state.eventSubgroupId) {
@@ -196,6 +189,9 @@ async function buildRouteCourse(state, key) {
         return null;
     }
     const route = await common.getRoute(routeId);
+    if (building !== request) {
+        return null;
+    }
     if (!route || !route.distances || !route.elevations) {
         missingRoutes.set(key, Date.now());
         return null;
@@ -333,7 +329,7 @@ function buildVideoCourse(state, key) {
             segments: road.segments.map(x => ({name: x.name || road.name, start: x.start, end: x.end, kom: true}))};
 }
 
-async function buildCourse(state, key) {
+async function buildCourse(state, key, request) {
     if (key.startsWith('video:')) {
         return buildVideoCourse(state, key);
     }
@@ -343,7 +339,7 @@ async function buildCourse(state, key) {
     if (key.startsWith('road:')) {
         return await buildRoadCourse(state, key);
     }
-    return await buildRouteCourse(state, key);
+    return await buildRouteCourse(state, key, request);
 }
 
 let lastPosition = null;  // {pos, time}
@@ -443,9 +439,6 @@ let failedBuild = null;   // {key, time}: don't retry a failed load every update
 let rideStart = null;
 const rideStartCheckMax = 1000;   // m ridden: later than this, it's not the start of the ride
 const rideStartMin = 100;         // m past the profile's start before it counts
-let lastRideDistance = null;
-let lastAthleteId = null;
-let lastBaseKey = null;
 
 async function onWatching(ad) {
     const state = ad && ad.state;
@@ -453,62 +446,64 @@ async function onWatching(ad) {
         return;
     }
     lastState = state;
+    const reset = session.update(ad.athleteId, state);
+    if (reset) {
+        lastWeight = null;
+        rideStart = null;
+        history.clear();
+        failedBuild = null;
+        building = null;
+    }
     if (ad.athlete && ad.athlete.weight > 0) {
         lastWeight = ad.athlete.weight;
     }
-    if (ad.athleteId !== lastAthleteId) {
-        // Watching someone else: forget where the previous rider was
-        lastAthleteId = ad.athleteId;
+    const key = courseKey(state);
+    if (reset || baseKey(key) !== baseKey(course?.key)) {
         lastPosition = null;
-        rideStart = null;
+        lastSampleTime = null;
         previewIndex = null;
         effort = null;
         summary = null;
-        history.clear();
-        lastWeight = ad.athlete && ad.athlete.weight > 0 ? ad.athlete.weight : null;
+        course = null;
+        detect();
     }
-    const key = courseKey(state);
-    if (baseKey(key) !== lastBaseKey) {
-        lastBaseKey = baseKey(key);
-        lastPosition = null;
-        previewIndex = null;
-        effort = null;
-    }
-    // A new ride (Zwift's ride distance starts again): learn where it starts again
-    if (Number.isFinite(state.distance)) {
-        if (lastRideDistance != null && state.distance < lastRideDistance - 100 && rideStart) {
-            rideStart = null;
-            if (course) {
-                detect();
-            }
-        }
-        lastRideDistance = state.distance;
+    if (building && building.key !== key) {
+        building = null;
     }
     if (course && course.key === key) {
         learnRideStart(state);
     }
     const recentlyFailed = failedBuild && failedBuild.key === key && Date.now() - failedBuild.time < 15000;
-    if (!key) {
-        if (course) {
-            course = null;
+    if (key && (!course || course.key !== key) && !building && !recentlyFailed) {
+        // Compare request identity too: A -> B -> A can have two loads for A in flight.
+        const request = {key};
+        building = request;
+        render();
+        try {
+            const result = await buildCourse(state, key, request);
+            if (building !== request) {
+                return;
+            }
+            course = result;
+            failedBuild = course ? null : {key, time: Date.now()};
             detect();
-        }
-    } else if ((!course || course.key !== key) && !building && !recentlyFailed) {
-        building = buildCourse(state, key).then(c => {
-            course = c;
-            failedBuild = c ? null : {key, time: Date.now()};
-            detect();
-        }).catch(e => {
+        } catch(e) {
+            if (building !== request) {
+                return;
+            }
             console.error('Hill Radar: failed to load course', e);
             failedBuild = {key, time: Date.now()};
             course = null;
             detect();
-        }).finally(() => {
-            building = null;
-            render();
-        });
+        } finally {
+            if (building === request) {
+                building = null;
+                render();
+            }
+        }
+    } else {
+        render();
     }
-    render();
 }
 
 
@@ -871,7 +866,7 @@ function ridersOnClimb(climb, pos) {
             riderStates.delete(id);  // left the area or stopped sending
             continue;
         }
-        if (id === lastAthleteId || (lastState && state.courseId != null && state.courseId !== lastState.courseId)) {
+        if (id === session.athleteId || (lastState && state.courseId != null && state.courseId !== lastState.courseId)) {
             continue;
         }
         const ad = nearbyFresh ? nearby.byId.get(id) : null;
@@ -1194,8 +1189,7 @@ function render() {
 // ---------- Climb summary ----------
 
 function trackEffort(state, pos, positionUnknown) {
-    if (!state || pos == null || positionUnknown || !climbs.length ||
-        !(course?.mode === 'route' || course?.portal || course?.video || course?.routeMissing)) {
+    if (!state || !Number.isFinite(pos) || positionUnknown || !climbs.length) {
         return;
     }
     const t = Number.isFinite(state.worldTime) ? state.worldTime / 1000 : Date.now() / 1000;
@@ -1236,20 +1230,6 @@ function trackEffort(state, pos, positionUnknown) {
 // one, else by its start and end elevation; and by length either way.
 const history = new ClimbHistory(sameClimb);
 
-function climbKey(c) {
-    return {courseId: course?.courseId ?? null, segment: c.segment?.name || null,
-            startElevation: c.startElevation, endElevation: c.endElevation, length: c.length};
-}
-
-function sameClimb(a, b) {
-    if (a.courseId !== b.courseId || a.segment !== b.segment ||
-        Math.abs(a.length - b.length) > Math.max(60, a.length * 0.05)) {
-        return false;
-    }
-    return !!a.segment || (Math.abs(a.startElevation - b.startElevation) < 3 &&
-                           Math.abs(a.endElevation - b.endElevation) < 3);
-}
-
 function finishEffort(e) {
     const s = settings();
     const top = ascentAt(profile, e.climb.end);
@@ -1257,7 +1237,7 @@ function finishEffort(e) {
     if (!stats) {
         return;
     }
-    const key = climbKey(e.climb);
+    const key = climbKey(course, e.climb);
     Object.assign(stats, history.final(key, stats));
     history.add(key, stats, e.trace);
     if (s.climbSummary === false || e.coverage() < 0.5) {
@@ -1363,7 +1343,7 @@ function renderLiveStats(climbEl, climb, progress, previewing) {
         x.eta = estimateTimeLeft(x, progress.remaining, progress.remainingGrade);
         // Against earlier laps at the same point, when this attempt started at the bottom too
         Object.assign(x, x.partial ? {vsLast: null, vsBest: null} :
-            history.live(climbKey(climb), x.distance, x.time));
+            history.live(climbKey(course, climb), x.distance, x.time));
     }
     row.hidden = !x;
     if (!x) {

@@ -1,0 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {ClimbEffort, ClimbHistory} from '../pages/src/effort.mjs';
+import {RideSession, climbKey, sameClimb} from '../pages/src/ride.mjs';
+
+test('a late start on a long climb cannot set the best time', () => {
+    const history = new ClimbHistory();
+    for (const offset of [15, 16, 300]) {
+        const e = new ClimbEffort({start: 100, end: 20100, length: 20000, ascent: 1000});
+        e.add({t: offset / 10, pos: 100 + offset});
+        assert.equal(e.live().partial, offset > 15);
+        e.add({t: 2000, pos: 20100});
+        history.add('long', e.summary(), e.trace);
+    }
+    assert.equal(history.best('long').time, 1998.5);
+});
+
+test('portal comparisons require the same road, direction and scale', () => {
+    const key = id => climbKey({portal: true, key: id}, {length: 5000, segment: {name: 'Hill'}});
+    const original = key('portal:10001:false:100');
+    assert.ok(sameClimb(original, key('portal:10001:false:100')));
+    for (const id of ['portal:10001:false:50', 'portal:10001:true:100', 'portal:10002:false:100']) {
+        assert.ok(!sameClimb(original, key(id)));
+    }
+});
+
+test('route memory expires and cannot follow a rider switch, world change or ride restart', () => {
+    for (const [id, courseId, distance] of [[2, 1, 600], [1, 2, 600], [1, 1, 0]]) {
+        const s = new RideSession();
+        s.update(1, {courseId: 1, routeId: 42, distance: 500}, 0);
+        const gap = {courseId: 1};
+        assert.equal(s.update(1, gap, 1000), false);
+        assert.equal(s.routeId(gap, 119999), 42);
+        assert.equal(s.routeId(gap, 120000), null);
+        s.update(id, {courseId, distance}, 1200);
+        assert.equal(s.routeId(gap, 1300), null);
+    }
+});
+
+// Exercise the actual watching subscription with a minimal Sauce and DOM stand-in.
+test('late road loads cannot replace the current road or interrupt free ride stats', async () => {
+    const elements = new Map();
+    function element(selector) {
+        if (!elements.has(selector)) {
+            elements.set(selector, {
+                get parentElement() { return this; }, style: {setProperty() {}}, dataset: {}, classList: {toggle() {}, add() {}, remove() {}},
+                querySelector: child => element(child === '.num' ? selector + child : child), querySelectorAll: () => [], addEventListener() {},
+                replaceChildren() {}, append() {}, appendChild() {}, remove() {}, setAttribute() {},
+                getBoundingClientRect: () => ({width: 320, height: 120}),
+            });
+        }
+        return elements.get(selector);
+    }
+    globalThis.document = {...element('document'), documentElement: element('html'),
+        getElementById: element, createElement: element, createElementNS: element};
+    globalThis.getComputedStyle = () => ({fontSize: '12px'});
+    globalThis.ResizeObserver = class { observe() {} };
+    const pending = Promise.withResolvers();
+    const road = id => ({id, distances: [0, 1000], elevations: [0, 80],
+        curvePath: {roadPercentToOffset: p => p}});
+    let watch;
+    let settings;
+    globalThis.sauce = {
+        settingsStore: {
+            setDefault(s) { settings = {...s, showDebug: true, liveStats: true, liveStat8: 'vsLast', climbSummary: false}; },
+            get: key => key ? false : settings, addEventListener() {},
+        },
+        initInteractionListeners() {},
+        subscribe(name, cb) { if (name === 'athlete/watching') watch = cb; },
+        getRoad: (_, id) => id === 1 ? pending.promise : road(id),
+    };
+    const hooks = registerHooks({
+        resolve(name, context, next) {
+            return name === '/pages/src/common.mjs' ?
+                {shortCircuit: true, url: 'data:text/javascript,export const {settingsStore,initInteractionListeners,subscribe,getRoad}=globalThis.sauce'} :
+                next(name, context);
+        },
+    });
+    const {main} = await import('../pages/src/hill-radar.mjs');
+    hooks.deregister();
+    await main();
+    const ride = (roadId, distance, pos = distance) => watch({athleteId: 7, state: {
+        courseId: 1, roadId, distance, roadTime: 5000 + pos * 1000, worldTime: distance * 100,
+    }});
+    const slow = ride(1, 0);
+    await ride(2, 0);
+    await ride(2, 100);
+    pending.resolve(road(1));
+    await slow;
+    assert.match(element('.debug').textContent, /course road:1:2:false/);
+    assert.equal(element('.live-stats').hidden, false);
+    await ride(2, 1000);
+    // A second pass on the same road in this ride should have a comparison.
+    await ride(3, 1000);
+    await ride(2, 1000, 0);
+    await ride(2, 1100, 100);
+    assert.equal(element('.stat[data-lstat="7"].num').textContent, '+0:00');
+    // A ride restart on the same road must clear that comparison.
+    await ride(2, 0);
+    await ride(2, 100);
+    assert.equal(element('.stat[data-lstat="7"].num').textContent, '-');
+});

@@ -1,6 +1,7 @@
 // Records the rider's effort on a climb, for the summary shown at the top.
 // Pure module (no Sauce imports) so it can be unit tested.
 
+const startTolerance = 15;  // m, allow a first sample just past the start
 const maxGap = 5;  // s; longer gaps between samples (pauses, lag) count as this long
 const npWindow = 30;  // s, rolling average used for Normalized Power
 const traceStep = 10;  // m between points of the time-by-distance trace
@@ -174,7 +175,7 @@ export class ClimbEffort {
         const avgPower = this.time ? this.powerSum / this.time : null;
         return {
             climb: this.climb,
-            partial: this.coverage() < 0.98,
+            partial: this.startPos - this.climb.start > startTolerance,
             startPos: this.startPos,
             time: elapsed,
             distance,
