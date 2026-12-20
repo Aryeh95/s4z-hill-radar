@@ -268,6 +268,32 @@ html:not(.settings-page) body {
     text-anchor: end;
 }
 
+.lookahead {
+    text-align: center;
+    font-size: 0.88em;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.lookahead[hidden],
+#content.summary-profile .climb .lookahead,
+#content.hide-idle .route-remaining {
+    display: none;
+}
+
+.steep-warning {
+    font-weight: 700;
+    border-inline-start: 0.3em solid #eb922d;
+    background: rgba(235, 146, 45, 0.16);
+}
+
+.route-remaining {
+    background-color: var(--hr-bg);
+    border-radius: 0.4em;
+    margin-top: 0.2em;
+}
+
 .idle {
     text-align: center;
     padding: 0.4em;

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Looking ahead
+- Optional steep section warnings show the distance to the next sustained ramp, its average grade and length. An amber line marks it on the profile.
+- See the steepest 100 m, 500 m and 1 km on each climb, including in previews.
+- Show distance, ascent and climbs remaining to the finish or the end of this lap, including small rises between climbs in the ascent total.
+
 ### Live stats and comparisons
 - Live stats and climb summaries now work without a selected route when Sauce can locate you on the current road.
 - Climb Portal comparisons now require the same road, direction and difficulty.

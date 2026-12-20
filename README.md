@@ -81,6 +81,14 @@ You choose the stats: eight slots for the summary and eight for the live row (in
 
 **Climb comparisons:** the stats **time vs last time** and **time vs best time** (live: at the same point on the climb; summary: the whole climb) and **avg power vs last time** (summary) compare you with your earlier times up the same climb in this ride, green when you're ahead and red when behind. The same climb is recognised wherever it comes: on every lap, or when a route repeats it (e.g. the Montmartre KOM three times on Sacré Trois!), by its official segment or else its start and end elevation. Comparisons allow up to 15 m of missed distance at the start. Climb Portal attempts must match the road, direction and difficulty. History clears when you close Hill Radar, watch someone else or start a new ride (detected when ride distance drops by more than 100 m).
 
+## Looking ahead
+
+Turn on any of these displays independently in **Settings → Looking ahead**. All three are off by default.
+
+- **Steep section warning** highlights the next ramp on the displayed climb with an amber line. By default it appears within 0.5 km (0.5 mi in imperial units) of a stretch with at least 100 consecutive metres at 8% or steeper, measured in 20 m steps. Adjust the minimum grade and warning distance in settings. The warning shows the average grade of the entire ramp and counts down the distance left once you reach it. It stays off during previews and when your position is unknown.
+- **Steepest sustained grades** shows the highest average grade over a continuous 100 m, 500 m and 1 km anywhere on the climb. Windows longer than the climb are omitted. The distances are fixed and shown in your units. These figures also appear when previewing climbs.
+- **Route remaining** shows distance, cumulative ascent and the number of detected climbs left, including the current climb. Ascent includes small rises below your detection threshold. Choose **To finish** for the full event or **This lap** for the current lap, whichever ends first. Free rides on loops and rides past an event finish show the current lap. Video routes show the distance to the end of the video route. The row is hidden when only the current road is known, in the Climb Portal, when your position is unknown or when **Hide when no climb** hides the overlay.
+
 ## Settings
 
 - Climb detection: All / Medium and large / Only large

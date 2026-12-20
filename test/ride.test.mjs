@@ -39,7 +39,7 @@ test('route memory expires and cannot follow a rider switch, world change or rid
 });
 
 // Exercise the actual watching subscription with a minimal Sauce and DOM stand-in.
-test('late road loads cannot replace the current road or interrupt free ride stats', async () => {
+test('watching updates handle stale loads, free ride stats and optional route displays', async () => {
     const elements = new Map();
     function element(selector) {
         if (!elements.has(selector)) {
@@ -68,12 +68,13 @@ test('late road loads cannot replace the current road or interrupt free ride sta
         },
         initInteractionListeners() {},
         subscribe(name, cb) { if (name === 'athlete/watching') watch = cb; },
+        getRoute: () => ({distances: [0, 400, 600, 1000], elevations: [0, 20, 40, 60]}),
         getRoad: (_, id) => id === 1 ? pending.promise : road(id),
     };
     const hooks = registerHooks({
         resolve(name, context, next) {
             return name === '/pages/src/common.mjs' ?
-                {shortCircuit: true, url: 'data:text/javascript,export const {settingsStore,initInteractionListeners,subscribe,getRoad}=globalThis.sauce'} :
+                {shortCircuit: true, url: 'data:text/javascript,export const {settingsStore,initInteractionListeners,subscribe,getRoute,getRoad}=globalThis.sauce'} :
                 next(name, context);
         },
     });
@@ -100,4 +101,24 @@ test('late road loads cannot replace the current road or interrupt free ride sta
     await ride(2, 0);
     await ride(2, 100);
     assert.equal(element('.stat[data-lstat="7"].num').textContent, '-');
+
+    const onRoute = routeDistance => watch({athleteId: 7, state: {
+        courseId: 1, routeId: 42, routeDistance, routeEnd: 1000, worldTime: routeDistance * 100,
+    }});
+    await onRoute(150);
+    for (const selector of ['.route-remaining', '.sustained', '.steep-warning']) {
+        assert.equal(element(selector).hidden, true);
+    }
+    Object.assign(settings, {remainingScope: 'finish', showSustained: true, steepWarning: true});
+    await onRoute(200);
+    assert.match(element('.route-remaining').textContent, /800\s*m.*50\s*m.*1 climb$/);
+    assert.match(element('.sustained').textContent, /100\s*m 10.0%.*500\s*m 7.0%.*1.00\s*km 6.0%/);
+    assert.match(element('.steep-warning').textContent, /In 200\s*m.*10\.0% for 200\s*m/);
+    settings.units = 'imperial';
+    await onRoute(500);
+    assert.match(element('.route-remaining').textContent, /0.31\s*mi.*98\s*ft/);
+    assert.match(element('.steep-warning').textContent, /328\s*ft left/);
+    settings.steepPercent = 12;
+    await onRoute(510);
+    assert.equal(element('.steep-warning').hidden, true);
 });

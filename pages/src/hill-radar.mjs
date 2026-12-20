@@ -9,6 +9,7 @@ import {fallbackClimbName, climbNameByShape, climbNameFromKom, komStep} from './
 import {portalClimbs} from './climb-names.mjs';
 import {isVideoRoad, videoRoad, videoRoadOffset, videoCourseId} from './video.mjs';
 import {RideSession, climbKey, sameClimb} from './ride.mjs';
+import {sustainedGrades, steepSections, nextSection, routeRemaining} from './lookahead.mjs';
 import * as C from './course.mjs';
 import {resolveImperial, formatDistance, formatElevation, formatGrade, toText, metersPerMile} from './units.mjs';
 
@@ -21,6 +22,11 @@ common.settingsStore.setDefault({
     gentleClimbs: false,
     units: 'auto',
     approachDistance: 0,
+    steepWarning: false,
+    steepPercent: 8,
+    steepRange: 0.5,
+    showSustained: false,
+    remainingScope: 'off',
     hideWhenIdle: false,
     upcomingCount: 2,
     colorScheme: 'classic',
@@ -631,7 +637,7 @@ function drawTerrain(g, {climb, points, flags, flagH, labelSize, width, bottom, 
     summit.textContent = `▲ ${toText(formatElevation(climb.endElevation, imperial))}`;
 }
 
-function renderProfile(climb, pos, progress, positionUnknown) {
+function renderProfile(climb, pos, progress, positionUnknown, section=null) {
     const svg = document.querySelector('.profile svg');
     const box = svg.parentElement.getBoundingClientRect();
     const width = Math.max(10, box.width);
@@ -691,6 +697,19 @@ function renderProfile(climb, pos, progress, positionUnknown) {
     }
     svg.querySelector(':scope > g.live')?.remove();
     const live = svgEl('g', {class: 'live'}, svg);
+    if (section && section.start < climb.end && section.end > climb.start) {
+        // Trace the slope above the profile so grade labels stay legible.
+        const left = Math.max(section.start, climb.start);
+        const right = Math.min(section.end, climb.end);
+        const ramp = points.filter(([d]) => d > left && d < right);
+        ramp.unshift([left, elevationAt(profile, left)]);
+        ramp.push([right, elevationAt(profile, right)]);
+        const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - 3)).join(' ');
+        for (const [stroke, weight] of [['#23170a', 5], ['#ffbc50', 3]]) {
+            svgEl('polyline', {points: line, fill: 'none', stroke, 'stroke-width': weight,
+                               'stroke-linejoin': 'round', 'pointer-events': 'none'}, live);
+        }
+    }
     if (s.showRiders && !positionUnknown && pos != null) {
         for (const r of ridersOnClimb(climb, pos)) {
             const dot = svgEl('circle', {class: `other-rider${r.marked ? ' marked' : ''}`, cx: x(r.distance),
@@ -1040,6 +1059,59 @@ function renderDebug(state, pos, positionUnknown) {
     ].join(' · ');
 }
 
+// Detection creates new climb objects whenever the profile changes.
+const climbDetails = new WeakMap();
+
+function renderLookahead(el, climb, pos, imperial) {
+    const s = settings();
+    const grades = el.querySelector('.sustained');
+    const warning = el.querySelector('.steep-warning');
+    grades.hidden = warning.hidden = true;
+    if (!s.showSustained && !s.steepWarning) {
+        return null;
+    }
+    const detail = climbDetails.get(climb) || {};
+    climbDetails.set(climb, detail);
+    const distance = d => toText(formatDistance(d, imperial));
+    if (s.showSustained) {
+        detail.grades ??= sustainedGrades(profile, climb);
+        grades.hidden = !detail.grades.length;
+        grades.textContent = 'Steepest ' + detail.grades.map(g =>
+            distance(g.length) + ' ' + toText(formatGrade(g.grade))).join(' · ');
+    }
+    if (!s.steepWarning || pos == null) {
+        return null;
+    }
+    const threshold = Math.max(1, Math.min(30, Number(s.steepPercent) || 8)) / 100;
+    if (detail.threshold !== threshold) {
+        detail.sections = steepSections(profile, climb, threshold);
+        detail.threshold = threshold;
+    }
+    const range = Math.max(0.1, Math.min(5, Number(s.steepRange) || 0.5));
+    const section = nextSection(detail.sections, pos, range * (imperial ? metersPerMile : 1000));
+    if (section) {
+        const ahead = section.start - pos;
+        const shortDistance = d => d < 10 ?
+            Math.ceil(imperial ? d * 3.28084 : d) + (imperial ? ' ft' : ' m') : distance(d);
+        const grade = toText(formatGrade(section.grade));
+        warning.textContent = ahead > 0 ?
+            '▲ In ' + shortDistance(ahead) + ' · ' + grade + ' for ' + distance(section.end - section.start) :
+            '▲ ' + grade + ' avg · ' + shortDistance(section.end - pos) + ' left';
+        warning.hidden = false;
+    }
+    return section;
+}
+
+function renderRemaining(el, pos, scope, imperial) {
+    const left = scope && scope !== 'off' ? routeRemaining(course, climbs, pos, scope === 'lap') : null;
+    el.hidden = !left;
+    if (left) {
+        el.textContent = [left.label, toText(formatDistance(left.distance, imperial)),
+            '↑ ' + toText(formatElevation(left.ascent, imperial)),
+            left.count + (left.count === 1 ? ' climb' : ' climbs')].join(' · ');
+    }
+}
+
 function render() {
     const content = document.getElementById('content');
     const climbEl = content.querySelector('.climb');
@@ -1094,6 +1166,7 @@ function render() {
         }
     }
     renderDebug(state, pos, positionUnknown);
+    renderRemaining(content.querySelector('.route-remaining'), renderPos, s.remainingScope, imperial);
     trackEffort(state, pos, positionUnknown);
     const summaryEl = content.querySelector('.summary');
     const showSummary = !!(summary && Date.now() < summary.until && previewIndex == null && !showList);
@@ -1183,7 +1256,8 @@ function render() {
         setStat(3, 'Avg grade', formatGrade(climb.avgGrade));
     }
     renderLiveStats(climbEl, climb, progress, previewing);
-    renderProfile(climb, pos, progress, showAt);
+    const section = renderLookahead(climbEl, climb, previewing ? null : renderPos, imperial);
+    renderProfile(climb, pos, progress, showAt, section);
 }
 
 // ---------- Climb summary ----------

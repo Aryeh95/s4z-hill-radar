@@ -59,6 +59,33 @@
                     <input type="number" name="upcomingCount" min="0" max="10" step="1" style="--size: 4"/>
                 </label>
 
+                <div class="title">Looking ahead</div>
+                <label title="Show the next stretch of at least 100 m at or above the selected grade on the current or next climb.">
+                    <key>Steep section warning:</key>
+                    <input type="checkbox" name="steepWarning"/>
+                </label>
+                <label>
+                    <key>&nbsp;&nbsp;- minimum grade (%):</key>
+                    <input type="number" name="steepPercent" min="1" max="30" step="1" style="--size: 5" data-depends-on="steepWarning"/>
+                </label>
+                <label>
+                    <key>&nbsp;&nbsp;- warn within (km or mi):</key>
+                    <input type="number" name="steepRange" min="0.1" max="5" step="0.1" style="--size: 5" data-depends-on="steepWarning"/>
+                </label>
+                <label title="Highest average grades over 100 m, 500 m and 1 km of the displayed climb, including previews.">
+                    <key>Steepest sustained grades:</key>
+                    <input type="checkbox" name="showSustained"/>
+                </label>
+                <label title="Remaining distance, total climbing and detected climbs including the current climb. Free rides on a loop always show the current lap.">
+                    <key>Route remaining:</key>
+                    <select name="remainingScope">
+                        <option value="off">Off</option>
+                        <option value="finish">To finish</option>
+                        <option value="lap">This lap</option>
+                    </select>
+                </label>
+
+                <div class="title">Summary and live stats</div>
                 <label title="When you reach the top of a climb, show your time, power, heart rate and more for a few seconds">
                     <key>Climb summary at the top:</key>
                     <input type="checkbox" name="climbSummary"/>
