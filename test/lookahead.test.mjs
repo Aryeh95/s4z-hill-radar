@@ -28,6 +28,24 @@ test('warnings exclude short spikes, include exact thresholds and extend to the 
     assert.deepEqual(steepSections(p, c, 0.09), sections.slice(1));
 });
 
+test('a warning stays active through short gaps and includes them in the average', () => {
+    const p = buildProfile([0, 100, 160, 260, 280, 400], [0, 10, 10, 20.8, 20.8, 32]);
+    const sections = steepSections(p, p, 0.08);
+    assert.deepEqual(sections, [{start: 0, end: 400, grade: 0.08}]);
+    assert.equal(nextSection(sections, 130, 10), sections[0]);
+});
+
+test('ramps stay separate across a long gap or when the combined grade is too low', () => {
+    for (const [gap, rise] of [[80, 14], [60, 10]]) {
+        const end = 200 + gap;
+        const p = buildProfile([0, 100, 100 + gap, end], [0, rise, rise, rise * 2]);
+        assert.deepEqual(steepSections(p, p, 0.08), [
+            {start: 0, end: 100, grade: rise / 100},
+            {start: 100 + gap, end, grade: rise / 100},
+        ]);
+    }
+});
+
 const course = {
     mode: 'route', key: 'event:7:2', finish: 1500,
     laps: [{offset: 0, distance: 1000}, {offset: 1000, distance: 1000}],

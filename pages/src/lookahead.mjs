@@ -46,6 +46,16 @@ export function steepSections(profile, climb, threshold) {
         if (start != null && (!steep || b === climb.end)) {
             const end = steep ? b : a;
             if (end - start >= 100) {
+                // Join only qualifying ramps. Include the easier terrain in the
+                // average, even when the previous section already spans several ramps.
+                const prev = sections.at(-1);
+                if (prev && start - prev.end <= 60) {
+                    const gain = elevationAt(profile, end) - elevationAt(profile, prev.start);
+                    if (gain / (end - prev.start) + 1e-9 >= threshold) {
+                        start = prev.start;
+                        sections.pop();
+                    }
+                }
                 const rise = elevationAt(profile, end) - elevationAt(profile, start);
                 sections.push({start, end, grade: rise / (end - start)});
             }
