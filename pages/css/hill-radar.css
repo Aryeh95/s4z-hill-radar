@@ -282,6 +282,37 @@ html:not(.settings-page) body {
     display: none;
 }
 
+.ramp-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 1.1em;
+    font-weight: 600;
+}
+
+.ramp-key span {
+    white-space: nowrap;
+}
+
+.ramp-next::before,
+.ramp-later::before {
+    content: "";
+    display: inline-block;
+    vertical-align: middle;
+    width: 1.65em;
+    height: 0.65em;
+    border-radius: 1em;
+    background: #ffbc50;
+    box-shadow: 0 0 0 1px #101923;
+    margin-right: 0.45em;
+}
+
+.ramp-later::before {
+    height: 0.45em;
+    background: #54def5;
+}
+
 .steep-warning {
     font-weight: 700;
     border-inline-start: 0.3em solid #eb922d;

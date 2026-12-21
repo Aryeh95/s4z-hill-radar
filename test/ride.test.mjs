@@ -75,7 +75,9 @@ test('watching updates handle stale loads, free ride stats and optional route di
         },
         initInteractionListeners() {},
         subscribe(name, cb) { if (name === 'athlete/watching') watch = cb; },
-        getRoute: id => id === 43 ?
+        getRoute: id => id === 44 ?
+            {distances: [0, 1000, 1100, 1300, 1900, 2100, 2200], elevations: [0, 0, 5, 25, 55, 75, 80]} :
+            id === 43 ?
             {distances: [0, 100, 300, 900, 1100, 1200], elevations: [0, 5, 25, 55, 75, 80]} :
             ({distances: [0, 400, 600, 1000], elevations: [0, 20, 40, 60]}),
         getRoad: (_, id) => id === 1 ? pending.promise : road(id),
@@ -163,6 +165,20 @@ test('watching updates handle stale loads, free ride stats and optional route di
     assert.deepEqual(await rampStyles(400), ['#ffbc50']);
     assert.equal(element('.steep-warning').hidden, false);
     assert.deepEqual(await rampStyles(1100), []);
+    const approach = routeDistance => watch({athleteId: 7, state: {
+        courseId: 1, routeId: 44, routeDistance, routeEnd: 2200, worldTime: 200000 + routeDistance * 100,
+    }});
+    await approach(100);
+    assert.equal(element('.ramp-key').hidden, false);
+    assert.equal(element('.ramp-next').hidden, false);
+    assert.equal(element('.ramp-later').hidden, false);
+    assert.equal(element('.ramp-minimum').textContent, '≥ 8.0%');
+    assert.equal(element('.steep-warning').hidden, true);
+    await approach(900);
+    assert.equal(element('.steep-warning').hidden, false);
+    assert.equal(element('.ramp-key').hidden, false);
+    await approach(1100);
+    assert.equal(element('.ramp-key').hidden, true);
     settings.steepWarning = false;
     assert.deepEqual(await rampStyles(0), []);
 });

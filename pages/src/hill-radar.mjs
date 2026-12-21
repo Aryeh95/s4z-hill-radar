@@ -1089,7 +1089,8 @@ function renderLookahead(el, climb, pos, imperial) {
     const s = settings();
     const grades = el.querySelector('.sustained');
     const warning = el.querySelector('.steep-warning');
-    grades.hidden = warning.hidden = true;
+    const key = el.querySelector('.ramp-key');
+    grades.hidden = warning.hidden = key.hidden = true;
     if (!s.showSustained && !s.steepWarning) {
         return [];
     }
@@ -1109,6 +1110,15 @@ function renderLookahead(el, climb, pos, imperial) {
     if (detail.threshold !== threshold) {
         detail.sections = steepSections(profile, climb, threshold);
         detail.threshold = threshold;
+    }
+    if (detail.sections.length && (pos == null || pos < climb.start)) {
+        // Previews and unknown positions have only cyan markings.
+        key.querySelector('.ramp-next').hidden = pos == null;
+        const later = key.querySelector('.ramp-later');
+        later.hidden = pos != null && detail.sections.length === 1;
+        later.textContent = pos == null ? 'Steep ramps' : 'Later ramps';
+        key.querySelector('.ramp-minimum').textContent = '≥ ' + toText(formatGrade(threshold));
+        key.hidden = false;
     }
     // The range controls the banner only. Keep all remaining ramps on the profile.
     if (pos == null) {
