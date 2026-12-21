@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Looking ahead
-- Amber edges mark steep ramps. Labels show grade and length, then count down on the active ramp. Bottom grade labels remain independently configurable.
+- Steep ramps are outlined just above the profile: the next one in amber, later ones paler. Labels show grade and length, and a larger countdown shows the distance to and along the next ramp. Bottom grade labels remain independently configurable.
 - Settings are organized into seven collapsible groups with separate live and summit stat layouts.
 - Steep warnings adapt by default to one percentage point above the climb's average grade when that exceeds your minimum. Turn off Adaptive threshold to use a fixed grade.
 - See the steepest 100 m, 500 m and 1 km on each climb, including in previews.

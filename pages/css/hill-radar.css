@@ -295,6 +295,7 @@ html:not(.settings-page) body {
 }
 
 .profile .ramp-label.near {
+    font-weight: 800;
     fill: #ffcc70;
     stroke: #241c12;
     stroke-width: 3px;

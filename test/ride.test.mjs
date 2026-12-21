@@ -67,7 +67,7 @@ test('watching updates handle stale loads, free ride stats and optional route di
                 remove() { const i = labels.indexOf(this); if (i >= 0) labels.splice(i, 1); },
                 setAttribute(key, value) {
                     attrs[key] = value;
-                    if (tag === 'polyline' && key === 'stroke' && value === '#ffcc70') ramps.push(attrs);
+                    if (tag === 'polyline' && key === 'class' && value.startsWith('ramp-edge')) ramps.push(attrs);
                     if (tag === 'text' && key === 'class' && value.startsWith('ramp-label')) labels.push(this);
                 }
             };
@@ -165,15 +165,15 @@ test('watching updates handle stale loads, free ride stats and optional route di
         }});
         return ramps.map(attrs => attrs['stroke-width']);
     };
-    assert.deepEqual(await rampStyles(0), [5, 3.5]);
+    assert.deepEqual(await rampStyles(0), [5, 2.8]);
     assert.equal(labels.length, 2);
     assert.match(labels[1].textContent, /10.0%.*200/);
     panelWidth = 140;
-    assert.deepEqual(await rampStyles(50), [5, 3.5]);
+    assert.deepEqual(await rampStyles(50), [5, 2.8]);
     assert.equal(labels.length, 1);  // keep the countdown and both edges in a narrow panel
     assert.match(near().textContent, /In 50/);
     panelWidth = 320;
-    assert.deepEqual(await rampStyles(300), [3.5]);
+    assert.deepEqual(await rampStyles(300), [2.8]);
     assert.ok(!near());  // next ramp still 600 m away
     assert.deepEqual(await rampStyles(400), [5]);
     assert.ok(near());

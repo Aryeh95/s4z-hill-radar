@@ -656,8 +656,11 @@ function drawRamps(parent, sections, pos, view) {
     const occupied = [];
     for (const section of sections) {
         const active = section === near && pos >= section.start;
-        const weight = section === near ? 5 : 3.5;
-        const edge = {stroke: '#ffcc70', 'stroke-width': weight, fill: 'none'};
+        // The ramp being warned about is amber; later ones are paler and thinner.
+        const weight = section === near ? 5 : 2.8;
+        const color = section === near ? '#ffcc70' : '#ffe6b0';
+        const edge = {class: 'ramp-edge' + (section === near ? ' near' : ''), stroke: color,
+                      'stroke-width': weight, fill: 'none', 'stroke-linecap': 'round'};
         if (zoom) {
             const sx = d => (d - full.start) / full.length * width;
             svgEl('line', {...edge, x1: sx(section.start), x2: sx(section.end),
@@ -669,7 +672,11 @@ function drawRamps(parent, sections, pos, view) {
             const ramp = points.filter(([d]) => d > left && d < right);
             ramp.unshift([left, elevationAt(profile, left)]);
             ramp.push([right, elevationAt(profile, right)]);
-            const line = ramp.map(([d, e]) => x(d) + ',' + y(e)).join(' ');
+            // Just above the profile line, with a dark outline so it stands out from the gradient
+            const lift = weight / 2 + 2;
+            const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - lift)).join(' ');
+            svgEl('polyline', {...edge, class: 'ramp-outline', stroke: '#14100a', 'stroke-width': weight + 3,
+                               points: line, 'stroke-linejoin': 'round'}, layer);
             svgEl('polyline', {...edge, points: line, 'stroke-linejoin': 'round'}, layer);
         } else if (section !== near) {
             continue;
@@ -685,8 +692,10 @@ function drawRamps(parent, sections, pos, view) {
         if (section !== near && span < size * 4) {
             continue;
         }
+        // The countdown is the number to read at a glance: larger than the other labels
+        const fs = section === near ? size * 1.45 : size;
         const label = svgEl('text', {class: 'ramp-label' + (section === near ? ' near' : ''),
-                                     'font-size': size, 'text-anchor': 'middle'}, layer);
+                                     'font-size': fs, 'text-anchor': 'middle'}, layer);
         label.textContent = text;
         let half = label.getComputedTextLength() / 2 + 3;
         if (section === near && half * 2 > width) {
@@ -707,19 +716,19 @@ function drawRamps(parent, sections, pos, view) {
         let baseline = bottom;
         for (const [d, e] of points) {
             if (x(d) >= a - size && x(d) <= b + size) {
-                baseline = Math.min(baseline, y(e) - size * 0.85);
+                baseline = Math.min(baseline, y(e) - fs * 0.6 - 9);  // clear of the lifted edge
             }
         }
         if (pos != null && x(pos) >= a - size && x(pos) <= b + size) {
-            baseline = Math.min(baseline, y(elevationAt(profile, pos)) - 1.8 * size);
+            baseline = Math.min(baseline, y(elevationAt(profile, pos)) - size * 0.8 - fs);
         }
         for (const flag of flags) {
             if (x(flag.distance) >= a - 2 * size && x(flag.distance) <= b + 2 * size) {
-                baseline = Math.min(baseline, y(elevationAt(profile, flag.distance)) - size * 2);
+                baseline = Math.min(baseline, y(elevationAt(profile, flag.distance)) - size - fs);
             }
         }
         label.setAttribute('x', cx);
-        label.setAttribute('y', Math.max(size, baseline));
+        label.setAttribute('y', Math.max(fs, baseline));
         occupied.push({left: a, right: b});
     }
 }
