@@ -729,8 +729,24 @@ function drawRamps(parent, sections, pos, view) {
         }
         label.setAttribute('x', cx);
         label.setAttribute('y', Math.max(fs, baseline));
-        occupied.push({left: a, right: b});
+        const y0 = Math.max(fs, baseline);
+        occupied.push({left: a, right: b, top: y0 - fs, bottom: y0 + fs * 0.25});
     }
+    return occupied;
+}
+
+// Corner labels (summit height, distance to the start) give way only to a ramp label they'd overlap.
+function hideIfCovered(label, anchorEnd, boxes) {
+    if (!label || !boxes.length || typeof label.getComputedTextLength !== 'function') {
+        return false;
+    }
+    const lx = Number(label.getAttribute('x'));
+    const ly = Number(label.getAttribute('y'));
+    const fs = Number(label.getAttribute('font-size'));
+    const len = label.getComputedTextLength();
+    const left = anchorEnd ? lx - len : lx;
+    const box = {left: left - 2, right: left + len + 2, top: ly - fs, bottom: ly + fs * 0.25};
+    return boxes.some(b => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top);
 }
 
 function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
@@ -793,11 +809,14 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     }
     svg.querySelector(':scope > g.live')?.remove();
     const live = svgEl('g', {class: 'live'}, svg);
-    terrain.querySelector('.summit-label')?.classList.toggle('hidden-by-ramps', !!sections.length);
+    let rampLabels = [];
     if (sections.length) {
         const rider = positionUnknown || previewIndex != null ? null : pos;
-        drawRamps(live, sections, rider, {climb, full, points, width, x, y, bottom, zoom, flags, labelSize, imperial});
+        rampLabels = drawRamps(live, sections, rider,
+                               {climb, full, points, width, x, y, bottom, zoom, flags, labelSize, imperial});
     }
+    const summitLabel = terrain.querySelector('.summit-label');
+    summitLabel?.classList.toggle('hidden-by-ramps', hideIfCovered(summitLabel, true, rampLabels));
     if (s.showRiders && !positionUnknown && pos != null) {
         for (const r of ridersOnClimb(climb, pos)) {
             const dot = svgEl('circle', {class: `other-rider${r.marked ? ' marked' : ''}`, cx: x(r.distance),
@@ -825,11 +844,14 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
             const sx = (pos - full.start) / full.length * width;
             svgEl('line', {class: 'zoom-pos', x1: sx, x2: sx, y1: height - stripH + 1, y2: height}, live);
         }
-    } else if (progress.state !== 'done' && !sections.length) {
+    } else if (progress.state !== 'done') {
         const t = svgEl('text', {class: 'base-label', x: 2, y: labelSize, 'font-size': labelSize * 0.9}, live);
         t.textContent = positionUnknown ?
             `at ${toText(formatDistance(climb.start, imperial))}` :
             `▶ ${toText(formatDistance(progress.toStart, imperial))}`;
+        if (hideIfCovered(t, false, rampLabels)) {
+            t.remove();
+        }
     }
     const stops = Math.max(2, Math.min(600, Math.round(width / 2)));
     profileView = {climb, width, bottom, labelSize, y, gradeWindow: Math.max(40, climb.length / stops * 2),

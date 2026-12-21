@@ -44,9 +44,10 @@ test('watching updates handle stale loads, free ride stats and optional route di
     let panelWidth = 320;
     const ramps = [];
     const labels = [];
+    const corners = [];  // summit height and distance-to-start labels
     const near = () => labels.find(l => l.attrs.class === 'ramp-label near');
     const watch = async data => {
-        ramps.length = labels.length = 0;
+        ramps.length = labels.length = corners.length = 0;
         await subscription(data);
     };
     function element(selector) {
@@ -64,11 +65,18 @@ test('watching updates handle stale loads, free ride stats and optional route di
         getElementById: element, createElement: element, createElementNS: (_, tag) => {
             const attrs = {};
             return { ...element(tag), attrs, getComputedTextLength() { return this.textContent.length * 6; },
-                remove() { const i = labels.indexOf(this); if (i >= 0) labels.splice(i, 1); },
+                getAttribute: key => attrs[key],
+                remove() {
+                    for (const list of [labels, corners]) {
+                        const i = list.indexOf(this);
+                        if (i >= 0) list.splice(i, 1);
+                    }
+                },
                 setAttribute(key, value) {
                     attrs[key] = value;
                     if (tag === 'polyline' && key === 'class' && value.startsWith('ramp-edge')) ramps.push(attrs);
                     if (tag === 'text' && key === 'class' && value.startsWith('ramp-label')) labels.push(this);
+                    if (tag === 'text' && key === 'class' && value === 'base-label') corners.push(this);
                 }
             };
         }};
@@ -184,6 +192,9 @@ test('watching updates handle stale loads, free ride stats and optional route di
     await approach(100);
     assert.equal(labels.length, 2);
     assert.ok(!near());
+    // Ramp labels sit lower on the profile, so the distance to the start stays in its corner.
+    assert.equal(corners.length, 1);
+    assert.match(corners[0].textContent, /▶/);
     await approach(900);
     assert.match(near().textContent, /In 200/);
     await approach(1100);
