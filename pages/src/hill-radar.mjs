@@ -706,11 +706,17 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     const live = svgEl('g', {class: 'live'}, svg);
     for (const [i, section] of sections.entries()) {
         const primary = i === 0 && !positionUnknown && previewIndex == null;
-        const style = primary ? {} : {'stroke-dasharray': '5 3', opacity: 0.78};
+        const color = primary ? '#ffbc50' : '#54def5';
+        const band = Math.max(5, Math.min(7, labelSize * 0.4)) * (primary ? 1.5 : 1);
+        const marker = svgEl('g', {'pointer-events': 'none'}, live);
         if (zoom) {
             const sx = d => (d - full.start) / full.length * width;
-            svgEl('line', {x1: sx(section.start), x2: sx(section.end), y1: bottom, y2: bottom,
-                           stroke: '#ffbc50', 'stroke-width': 2, ...style}, live);
+            const size = primary ? 4.5 : 3;
+            const sy = bottom + size / 2 + 1;
+            for (const [stroke, weight] of [['#101923', size + 2], [color, size]]) {
+                svgEl('line', {x1: sx(section.start), x2: sx(section.end), y1: sy, y2: sy,
+                               stroke, 'stroke-width': weight, 'stroke-linecap': 'round'}, marker);
+            }
         }
         if (section.start >= climb.end || section.end <= climb.start) {
             continue;
@@ -721,11 +727,10 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
         const ramp = points.filter(([d]) => d > left && d < right);
         ramp.unshift([left, elevationAt(profile, left)]);
         ramp.push([right, elevationAt(profile, right)]);
-        const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - 3)).join(' ');
-        for (const [stroke, weight] of [['#23170a', 5], ['#ffbc50', 3]]) {
-            svgEl('polyline', {points: line, fill: 'none', stroke, ...style,
-                               'stroke-width': primary ? weight : weight - 1,
-                               'stroke-linejoin': 'round', 'pointer-events': 'none'}, live);
+        const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - band / 2 - 2)).join(' ');
+        for (const [stroke, weight] of [['#101923', band + 2.5], [color, band]]) {
+            svgEl('polyline', {points: line, fill: 'none', stroke, 'stroke-width': weight,
+                               'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, marker);
         }
     }
     if (s.showRiders && !positionUnknown && pos != null) {

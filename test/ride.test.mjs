@@ -58,7 +58,7 @@ test('watching updates handle stale loads, free ride stats and optional route di
             const attrs = {};
             return { ...element(tag), setAttribute(key, value) {
                 attrs[key] = value;
-                if (tag === 'polyline' && key === 'stroke' && value === '#ffbc50') ramps.push(attrs);
+                if (tag === 'polyline' && key === 'stroke' && ['#ffbc50', '#54def5'].includes(value)) ramps.push(attrs);
             }};
         }};
     globalThis.getComputedStyle = () => ({fontSize: '12px'});
@@ -150,12 +150,17 @@ test('watching updates handle stale loads, free ride stats and optional route di
         await watch({athleteId: 7, state: {
             courseId: 1, routeId: 43, routeDistance, routeEnd: 1200, worldTime: 60000 + routeDistance * 100,
         }});
-        return ramps.map(attrs => attrs['stroke-dasharray'] ? 'dashed' : 'solid');
+        for (const attrs of ramps) {
+            assert.equal(attrs['stroke-dasharray'], undefined);
+            assert.equal(attrs['stroke-linecap'], 'round');
+        }
+        return ramps.map(attrs => attrs.stroke);
     };
-    assert.deepEqual(await rampStyles(0), ['solid', 'dashed']);
-    assert.deepEqual(await rampStyles(300), ['solid']);
+    assert.deepEqual(await rampStyles(0), ['#ffbc50', '#54def5']);
+    assert.ok(ramps[0]['stroke-width'] > ramps[1]['stroke-width']);
+    assert.deepEqual(await rampStyles(300), ['#ffbc50']);
     assert.equal(element('.steep-warning').hidden, true);  // next ramp still 600 m away
-    assert.deepEqual(await rampStyles(400), ['solid']);
+    assert.deepEqual(await rampStyles(400), ['#ffbc50']);
     assert.equal(element('.steep-warning').hidden, false);
     assert.deepEqual(await rampStyles(1100), []);
     settings.steepWarning = false;
