@@ -68,8 +68,11 @@ common.settingsStore.setDefault({
     liveStat8: 'off',
 });
 
-// Sauce applies setDefault only to new windows. Fill the missing key on upgrades.
+// Sauce applies setDefault only to new windows. Fill the missing keys on upgrades.
 common.settingsStore.get('adaptiveThreshold', true);
+common.settingsStore.get('steepPercent', 8);
+common.settingsStore.get('steepRange', 0.5);
+common.settingsStore.get('remainingScope', 'off');
 
 const settings = () => common.settingsStore.get();
 
