@@ -31,6 +31,16 @@ export function sustainedGrades(profile, climb) {
     return results;
 }
 
+// Use the whole climb's average, rounded to a tenth of a percent as in the
+// preview. The threshold stays fixed as the rider moves and the profile zooms.
+export function steepThreshold(minPercent, avgGrade, adaptive=false) {
+    const minimum = Math.max(1, Math.min(30, Number(minPercent) || 8));
+    if (!adaptive || !Number.isFinite(avgGrade)) {
+        return minimum / 100;
+    }
+    return Math.max(minimum * 10, Math.round(avgGrade * 1000) + 10) / 1000;
+}
+
 // A ramp is at least 100 consecutive metres at or above the threshold.
 // A short spike alone cannot trigger a warning.
 export function steepSections(profile, climb, threshold) {

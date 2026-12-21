@@ -111,6 +111,18 @@ test('watching updates handle stale loads, free ride stats and optional route di
     await ride(2, 100);
     assert.equal(element('.stat[data-lstat="7"].num').textContent, '-');
 
+    // The road is a steady 8%. Toggling adaptive mode should invalidate cached ramps.
+    settings.steepWarning = true;
+    await ride(2, 110);
+    assert.equal(element('.steep-warning').hidden, false);
+    settings.adaptiveThreshold = true;
+    await ride(2, 120);
+    assert.equal(element('.steep-warning').hidden, true);
+    settings.adaptiveThreshold = false;
+    await ride(2, 130);
+    assert.equal(element('.steep-warning').hidden, false);
+    settings.steepWarning = false;
+
     const onRoute = routeDistance => watch({athleteId: 7, state: {
         courseId: 1, routeId: 42, routeDistance, routeEnd: 1000, worldTime: routeDistance * 100,
     }});

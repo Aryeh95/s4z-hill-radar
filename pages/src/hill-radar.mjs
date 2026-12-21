@@ -9,7 +9,7 @@ import {fallbackClimbName, climbNameByShape, climbNameFromKom, komStep} from './
 import {portalClimbs} from './climb-names.mjs';
 import {isVideoRoad, videoRoad, videoRoadOffset, videoCourseId} from './video.mjs';
 import {RideSession, climbKey, sameClimb} from './ride.mjs';
-import {sustainedGrades, steepSections, nextSection, routeRemaining} from './lookahead.mjs';
+import {sustainedGrades, steepThreshold, steepSections, nextSection, routeRemaining} from './lookahead.mjs';
 import * as C from './course.mjs';
 import {resolveImperial, formatDistance, formatElevation, formatGrade, toText, metersPerMile} from './units.mjs';
 
@@ -24,6 +24,7 @@ common.settingsStore.setDefault({
     approachDistance: 0,
     steepWarning: false,
     steepPercent: 8,
+    adaptiveThreshold: false,
     steepRange: 0.5,
     showSustained: false,
     remainingScope: 'off',
@@ -1093,7 +1094,7 @@ function renderLookahead(el, climb, pos, imperial) {
     if (!s.steepWarning) {
         return [];
     }
-    const threshold = Math.max(1, Math.min(30, Number(s.steepPercent) || 8)) / 100;
+    const threshold = steepThreshold(s.steepPercent, climb.avgGrade, s.adaptiveThreshold);
     if (detail.threshold !== threshold) {
         detail.sections = steepSections(profile, climb, threshold);
         detail.threshold = threshold;

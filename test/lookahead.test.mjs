@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildProfile} from '../pages/src/climbs.mjs';
-import {sustainedGrades, steepSections, nextSection, routeRemaining} from '../pages/src/lookahead.mjs';
+import {sustainedGrades, steepThreshold, steepSections, nextSection, routeRemaining} from '../pages/src/lookahead.mjs';
+
+test('adaptive warnings use the rounded climb average plus one point, respecting the configured floor', () => {
+    assert.equal(steepThreshold(8, 0.0831), 0.08);
+    assert.equal(steepThreshold(8, 0.0831, true), 0.093);
+    assert.equal(steepThreshold(8, 0.08461, true), 0.095);
+    assert.equal(steepThreshold('10', 0.0831, true), 0.10);
+    assert.equal(steepThreshold(8, 0.05, true), 0.08);
+    assert.equal(steepThreshold(6, NaN, true), 0.06);
+});
 
 test('sustained grades use full sliding windows, including a peak between round distances', () => {
     const p = buildProfile([0, 140, 240, 1000, 1100], [0, 7, 22, 60, 100]);
