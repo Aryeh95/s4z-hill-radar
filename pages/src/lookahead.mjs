@@ -33,7 +33,7 @@ export function sustainedGrades(profile, climb) {
 
 // Use the whole climb's average, rounded to a tenth of a percent as in the
 // preview. The threshold stays fixed as the rider moves and the profile zooms.
-export function steepThreshold(minPercent, avgGrade, adaptive=false) {
+export function steepThreshold(minPercent, avgGrade, adaptive=true) {
     const minimum = Math.max(1, Math.min(30, Number(minPercent) || 8));
     if (!adaptive || !Number.isFinite(avgGrade)) {
         return minimum / 100;

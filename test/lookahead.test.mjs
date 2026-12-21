@@ -4,8 +4,8 @@ import {buildProfile} from '../pages/src/climbs.mjs';
 import {sustainedGrades, steepThreshold, steepSections, nextSection, routeRemaining} from '../pages/src/lookahead.mjs';
 
 test('adaptive warnings use the rounded climb average plus one point, respecting the configured floor', () => {
-    assert.equal(steepThreshold(8, 0.0831), 0.08);
-    assert.equal(steepThreshold(8, 0.0831, true), 0.093);
+    assert.equal(steepThreshold(8, 0.0831, false), 0.08);
+    assert.equal(steepThreshold(8, 0.0831), 0.093);
     assert.equal(steepThreshold(8, 0.08461, true), 0.095);
     assert.equal(steepThreshold('10', 0.0831, true), 0.10);
     assert.equal(steepThreshold(8, 0.05, true), 0.08);

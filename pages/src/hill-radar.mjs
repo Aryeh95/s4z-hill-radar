@@ -24,7 +24,7 @@ common.settingsStore.setDefault({
     approachDistance: 0,
     steepWarning: false,
     steepPercent: 8,
-    adaptiveThreshold: false,
+    adaptiveThreshold: true,
     steepRange: 0.5,
     showSustained: false,
     remainingScope: 'off',
@@ -67,6 +67,9 @@ common.settingsStore.setDefault({
     liveStat7: 'off',
     liveStat8: 'off',
 });
+
+// Sauce applies setDefault only to new windows. Fill the missing key on upgrades.
+common.settingsStore.get('adaptiveThreshold', true);
 
 const settings = () => common.settingsStore.get();
 

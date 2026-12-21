@@ -4,7 +4,7 @@
 
 ### Looking ahead
 - Optional steep section warnings show the distance to the next sustained ramp, its average grade and length. A solid amber line marks the current or next ramp. Dashed lines show later ramps.
-- Optional adaptive warnings raise the threshold to one percentage point above the climb's average grade when that exceeds your minimum.
+- Steep warnings adapt by default to one percentage point above the climb's average grade when that exceeds your minimum. Turn off Adaptive threshold to use a fixed grade.
 - See the steepest 100 m, 500 m and 1 km on each climb, including in previews.
 - Show distance, ascent and climbs remaining to the finish or the end of this lap, including small rises between climbs in the ascent total.
 
