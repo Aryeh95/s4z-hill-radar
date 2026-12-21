@@ -41,6 +41,7 @@ test('route memory expires and cannot follow a rider switch, world change or rid
 // Exercise the actual watching subscription with a minimal Sauce and DOM stand-in.
 test('watching updates handle stale loads, free ride stats and optional route displays', async () => {
     const elements = new Map();
+    const ramps = [];
     function element(selector) {
         if (!elements.has(selector)) {
             elements.set(selector, {
@@ -53,7 +54,13 @@ test('watching updates handle stale loads, free ride stats and optional route di
         return elements.get(selector);
     }
     globalThis.document = {...element('document'), documentElement: element('html'),
-        getElementById: element, createElement: element, createElementNS: element};
+        getElementById: element, createElement: element, createElementNS: (_, tag) => {
+            const attrs = {};
+            return { ...element(tag), setAttribute(key, value) {
+                attrs[key] = value;
+                if (tag === 'polyline' && key === 'stroke' && value === '#ffbc50') ramps.push(attrs);
+            }};
+        }};
     globalThis.getComputedStyle = () => ({fontSize: '12px'});
     globalThis.ResizeObserver = class { observe() {} };
     const pending = Promise.withResolvers();
@@ -68,7 +75,9 @@ test('watching updates handle stale loads, free ride stats and optional route di
         },
         initInteractionListeners() {},
         subscribe(name, cb) { if (name === 'athlete/watching') watch = cb; },
-        getRoute: () => ({distances: [0, 400, 600, 1000], elevations: [0, 20, 40, 60]}),
+        getRoute: id => id === 43 ?
+            {distances: [0, 100, 300, 900, 1100, 1200], elevations: [0, 5, 25, 55, 75, 80]} :
+            ({distances: [0, 400, 600, 1000], elevations: [0, 20, 40, 60]}),
         getRoad: (_, id) => id === 1 ? pending.promise : road(id),
     };
     const hooks = registerHooks({
@@ -121,4 +130,21 @@ test('watching updates handle stale loads, free ride stats and optional route di
     settings.steepPercent = 12;
     await onRoute(510);
     assert.equal(element('.steep-warning').hidden, true);
+
+    Object.assign(settings, {units: 'metric', steepPercent: 8});
+    const rampStyles = async routeDistance => {
+        ramps.length = 0;
+        await watch({athleteId: 7, state: {
+            courseId: 1, routeId: 43, routeDistance, routeEnd: 1200, worldTime: 60000 + routeDistance * 100,
+        }});
+        return ramps.map(attrs => attrs['stroke-dasharray'] ? 'dashed' : 'solid');
+    };
+    assert.deepEqual(await rampStyles(0), ['solid', 'dashed']);
+    assert.deepEqual(await rampStyles(300), ['solid']);
+    assert.equal(element('.steep-warning').hidden, true);  // next ramp still 600 m away
+    assert.deepEqual(await rampStyles(400), ['solid']);
+    assert.equal(element('.steep-warning').hidden, false);
+    assert.deepEqual(await rampStyles(1100), []);
+    settings.steepWarning = false;
+    assert.deepEqual(await rampStyles(0), []);
 });

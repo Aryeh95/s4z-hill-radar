@@ -637,7 +637,7 @@ function drawTerrain(g, {climb, points, flags, flagH, labelSize, width, bottom, 
     summit.textContent = `▲ ${toText(formatElevation(climb.endElevation, imperial))}`;
 }
 
-function renderProfile(climb, pos, progress, positionUnknown, section=null) {
+function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     const svg = document.querySelector('.profile svg');
     const box = svg.parentElement.getBoundingClientRect();
     const width = Math.max(10, box.width);
@@ -697,7 +697,17 @@ function renderProfile(climb, pos, progress, positionUnknown, section=null) {
     }
     svg.querySelector(':scope > g.live')?.remove();
     const live = svgEl('g', {class: 'live'}, svg);
-    if (section && section.start < climb.end && section.end > climb.start) {
+    for (const [i, section] of sections.entries()) {
+        const primary = i === 0 && !positionUnknown && previewIndex == null;
+        const style = primary ? {} : {'stroke-dasharray': '5 3', opacity: 0.78};
+        if (zoom) {
+            const sx = d => (d - full.start) / full.length * width;
+            svgEl('line', {x1: sx(section.start), x2: sx(section.end), y1: bottom, y2: bottom,
+                           stroke: '#ffbc50', 'stroke-width': 2, ...style}, live);
+        }
+        if (section.start >= climb.end || section.end <= climb.start) {
+            continue;
+        }
         // Trace the slope above the profile so grade labels stay legible.
         const left = Math.max(section.start, climb.start);
         const right = Math.min(section.end, climb.end);
@@ -706,7 +716,8 @@ function renderProfile(climb, pos, progress, positionUnknown, section=null) {
         ramp.push([right, elevationAt(profile, right)]);
         const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - 3)).join(' ');
         for (const [stroke, weight] of [['#23170a', 5], ['#ffbc50', 3]]) {
-            svgEl('polyline', {points: line, fill: 'none', stroke, 'stroke-width': weight,
+            svgEl('polyline', {points: line, fill: 'none', stroke, ...style,
+                               'stroke-width': primary ? weight : weight - 1,
                                'stroke-linejoin': 'round', 'pointer-events': 'none'}, live);
         }
     }
@@ -1068,7 +1079,7 @@ function renderLookahead(el, climb, pos, imperial) {
     const warning = el.querySelector('.steep-warning');
     grades.hidden = warning.hidden = true;
     if (!s.showSustained && !s.steepWarning) {
-        return null;
+        return [];
     }
     const detail = climbDetails.get(climb) || {};
     climbDetails.set(climb, detail);
@@ -1079,13 +1090,17 @@ function renderLookahead(el, climb, pos, imperial) {
         grades.textContent = 'Steepest ' + detail.grades.map(g =>
             distance(g.length) + ' ' + toText(formatGrade(g.grade))).join(' · ');
     }
-    if (!s.steepWarning || pos == null) {
-        return null;
+    if (!s.steepWarning) {
+        return [];
     }
     const threshold = Math.max(1, Math.min(30, Number(s.steepPercent) || 8)) / 100;
     if (detail.threshold !== threshold) {
         detail.sections = steepSections(profile, climb, threshold);
         detail.threshold = threshold;
+    }
+    // The range controls the banner only. Keep all remaining ramps on the profile.
+    if (pos == null) {
+        return detail.sections;
     }
     const range = Math.max(0.1, Math.min(5, Number(s.steepRange) || 0.5));
     const section = nextSection(detail.sections, pos, range * (imperial ? metersPerMile : 1000));
@@ -1099,7 +1114,7 @@ function renderLookahead(el, climb, pos, imperial) {
             '▲ ' + grade + ' avg · ' + shortDistance(section.end - pos) + ' left';
         warning.hidden = false;
     }
-    return section;
+    return detail.sections.filter(ramp => ramp.end > pos);
 }
 
 function renderRemaining(el, pos, scope, imperial) {
@@ -1256,8 +1271,8 @@ function render() {
         setStat(3, 'Avg grade', formatGrade(climb.avgGrade));
     }
     renderLiveStats(climbEl, climb, progress, previewing);
-    const section = renderLookahead(climbEl, climb, previewing ? null : renderPos, imperial);
-    renderProfile(climb, pos, progress, showAt, section);
+    const sections = renderLookahead(climbEl, climb, previewing ? null : renderPos, imperial);
+    renderProfile(climb, pos, progress, showAt, sections);
 }
 
 // ---------- Climb summary ----------
