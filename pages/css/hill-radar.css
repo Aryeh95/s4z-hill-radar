@@ -282,41 +282,22 @@ html:not(.settings-page) body {
     display: none;
 }
 
-.ramp-key {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    column-gap: 1.1em;
-    font-weight: 600;
+.profile .hidden-by-ramps {
+    display: none;
 }
 
-.ramp-key span {
-    white-space: nowrap;
-}
-
-.ramp-next::before,
-.ramp-later::before {
-    content: "";
-    display: inline-block;
-    vertical-align: middle;
-    width: 1.65em;
-    height: 0.65em;
-    border-radius: 1em;
-    background: #ffbc50;
-    box-shadow: 0 0 0 1px #101923;
-    margin-right: 0.45em;
-}
-
-.ramp-later::before {
-    height: 0.45em;
-    background: #54def5;
-}
-
-.steep-warning {
+.profile .ramp-label {
     font-weight: 700;
-    border-inline-start: 0.3em solid #eb922d;
-    background: rgba(235, 146, 45, 0.16);
+    fill: var(--hr-fg);
+    stroke: var(--hr-bg-solid);
+    stroke-width: 2px;
+    paint-order: stroke;
+}
+
+.profile .ramp-label.near {
+    fill: #ffcc70;
+    stroke: #241c12;
+    stroke-width: 3px;
 }
 
 .route-remaining {
@@ -551,18 +532,10 @@ html:not(.settings-page) body {
 }
 
 /* Settings page */
-/* Settings for a feature that's off (e.g. the summary's stats while the summary is off) are hidden */
-.settings-page label.disabled {
-    display: none;
-}
-
 .settings-page .scheme-preview {
     display: block;
     box-sizing: border-box;
-    width: min(30em, 100%);
-    align-self: stretch;
-    grid-column: 1 / -1;
-    margin: 0.1em 0 0.9em;
+    margin: 0.25em 1em;
 }
 
 .settings-page .scheme-preview .strip {
@@ -587,13 +560,140 @@ html:not(.settings-page) body {
 .settings-page .scheme-preview .ticks span:first-child { transform: none; }
 .settings-page .scheme-preview .ticks span:last-child { transform: translateX(-100%); }
 
-.settings-page form label key {
-    display: inline-block;
-    min-width: 22ch;
+#settings #options {
+    display: block;
+    padding: 0.25em 0;
+    --line: color-mix(in srgb, currentColor 15%, transparent);
 }
 
-.settings-page form .note {
-    font-size: 0.85em;
-    opacity: 0.8;
-    margin: 0.2em 0 0.6em;
+#options details {
+    border: 1px solid var(--line);
+    border-radius: 0.6em;
+    margin-bottom: 0.5em;
+    overflow: hidden;
+}
+
+#options summary {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    font-weight: 650;
+    cursor: pointer;
+    padding: 0.5em 0.9em;
+    line-height: 1.3;
+}
+
+#options summary:focus-visible {
+    outline-offset: -3px;
+}
+
+#options summary small {
+    display: block;
+    opacity: 0.7;
+    font-weight: 400;
+    font-size: 0.84em;
+}
+
+#options summary ms {
+    font-size: 1.35em;
+}
+
+#options summary::after {
+    content: '';
+    margin-left: auto;
+    width: 0.45em;
+    height: 0.45em;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+
+#options details[open] > summary::after {
+    transform: rotate(45deg);
+}
+
+#options details[open] > summary,
+#options summary:hover {
+    background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+#options details[open] {
+    padding-bottom: 0.5em;
+}
+
+#options label:not(.disabled) {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.27em 0.9em;
+    margin: 0;
+    box-sizing: border-box;
+    min-height: 2.35em;
+    white-space: normal;
+}
+
+#options label.disabled {
+    display: none;
+}
+
+#options label key {
+    margin-right: auto;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+#options label:has([data-depends-on]):not(:has([data-stat-list])) key {
+    padding-left: 0.9em;
+    border-left: 2px solid var(--line);
+}
+
+#options select {
+    min-width: 0;
+    max-width: 56%;
+    min-height: 1.9em;
+}
+
+#options input[type=checkbox] {
+    width: 1.15em;
+    height: 1.15em;
+    margin: 0;
+}
+
+#options input[type=range] {
+    min-width: 3em;
+    width: 30%;
+}
+
+#options input[type=number] {
+    min-width: 5em;
+}
+
+.stat-slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#options .stat-slots select {
+    flex: 1;
+    max-width: none;
+}
+
+#options .stat-slots key {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+    .stat-slots {
+        grid-template-columns: 1fr;
+    }
+
+    #options details > label:has(select) {
+        flex-wrap: wrap;
+    }
+
+    #options details > label select {
+        width: 100%;
+        max-width: none;
+    }
 }

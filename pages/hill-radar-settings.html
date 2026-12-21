@@ -32,254 +32,268 @@
         </div>
         <div id="settings">
             <form id="options" class="section">
-                <div class="title">Climbs</div>
-                <label title="Smallest climbs to detect. Climb score = length (m) x average grade (%). Climbs must be at least 500 m long and average at least 3%.">
-                    <key>Climb detection:</key>
-                    <select name="detection">
-                        <option value="small">All climbs (small and up, score 1,500+)</option>
-                        <option value="medium">Medium and large climbs (score 3,500+)</option>
-                        <option value="large">Only large climbs (score 8,000+)</option>
-                    </select>
-                </label>
-                <label title="Also detect gentle climbs averaging 1.5% to 3%, such as long drags. Official KOMs count down to 2% either way.">
-                    <key>Include gentle climbs (1.5%+):</key>
-                    <input type="checkbox" name="gentleClimbs"/>
-                </label>
-                <label title="Show the next climb only when it is this close (km or mi, matching your units). 0 always shows the next climb.">
-                    <key>Show next climb within:</key>
-                    <input type="number" name="approachDistance" min="0" max="100" step="0.5" style="--size: 6"/>
-                </label>
-                <label title="Hide the climb display when there is no climb to show">
-                    <key>Hide when no climb:</key>
-                    <input type="checkbox" name="hideWhenIdle"/>
-                </label>
-                <label title="Rows of later climbs shown under the profile. Every climb ahead is in the list: scroll it with the mouse wheel for the rest.">
-                    <key>Upcoming climbs list (rows):</key>
-                    <input type="range" name="upcomingCount" min="0" max="10" step="1"/>
-                    <input type="number" name="upcomingCount" min="0" max="10" step="1" style="--size: 4"/>
-                </label>
-
-                <div class="title">Looking ahead</div>
-                <label title="Mark ramps of at least 100 m at or above the selected grade. A thick amber band marks the current or next ramp. Narrower cyan bands show later ramps. The warning distance controls the banner. Ramps up to 60 m apart are combined if their overall average still meets the minimum.">
-                    <key>Steep section warning:</key>
-                    <input type="checkbox" name="steepWarning"/>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- minimum grade (%):</key>
-                    <input type="number" name="steepPercent" min="1" max="30" step="1" style="--size: 5" data-depends-on="steepWarning"/>
-                </label>
-                <label title="Use the higher of your minimum grade and the whole climb's average plus one percentage point. For an 8.3% climb with an 8% minimum, warnings start at 9.3%.">
-                    <key>&nbsp;&nbsp;- adaptive threshold:</key>
-                    <input type="checkbox" name="adaptiveThreshold" data-depends-on="steepWarning"/>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- warn within (km or mi):</key>
-                    <input type="number" name="steepRange" min="0.1" max="5" step="0.1" style="--size: 5" data-depends-on="steepWarning"/>
-                </label>
-                <label title="Highest average grades over 100 m, 500 m and 1 km of the displayed climb, including previews.">
-                    <key>Steepest sustained grades:</key>
-                    <input type="checkbox" name="showSustained"/>
-                </label>
-                <label title="Remaining distance, total climbing and detected climbs including the current climb. Free rides on a loop always show the current lap.">
-                    <key>Route remaining:</key>
-                    <select name="remainingScope">
-                        <option value="off">Off</option>
-                        <option value="finish">To finish</option>
-                        <option value="lap">This lap</option>
-                    </select>
-                </label>
-
-                <div class="title">Summary and live stats</div>
-                <label title="When you reach the top of a climb, show your time, power, heart rate and more for a few seconds">
-                    <key>Climb summary at the top:</key>
-                    <input type="checkbox" name="climbSummary"/>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- show for (seconds):</key>
-                    <input type="range" name="summarySeconds" min="5" max="30" step="1" data-depends-on="climbSummary"/>
-                    <input type="number" name="summarySeconds" min="5" max="30" step="1" style="--size: 4" data-depends-on="climbSummary"/>
-                </label>
-                <label title="Keep the finished climb's profile under the summary; off shows only the summary stats">
-                    <key>&nbsp;&nbsp;- with the climb profile:</key>
-                    <input type="checkbox" name="summaryProfile" data-depends-on="climbSummary"/>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 1:</key>
-                    <select name="summaryStat1" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 2:</key>
-                    <select name="summaryStat2" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 3:</key>
-                    <select name="summaryStat3" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 4:</key>
-                    <select name="summaryStat4" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 5:</key>
-                    <select name="summaryStat5" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 6:</key>
-                    <select name="summaryStat6" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 7:</key>
-                    <select name="summaryStat7" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 8:</key>
-                    <select name="summaryStat8" data-stat-list="summary" data-depends-on="climbSummary"></select>
-                </label>
-                <label title="While climbing, show a second row with the climb so far: time on the climb, average power, W/kg, heart rate...">
-                    <key>Live climb stats:</key>
-                    <input type="checkbox" name="liveStats"/>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 1:</key>
-                    <select name="liveStat1" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 2:</key>
-                    <select name="liveStat2" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 3:</key>
-                    <select name="liveStat3" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 4:</key>
-                    <select name="liveStat4" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 5:</key>
-                    <select name="liveStat5" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 6:</key>
-                    <select name="liveStat6" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 7:</key>
-                    <select name="liveStat7" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-                <label>
-                    <key>&nbsp;&nbsp;- stat 8:</key>
-                    <select name="liveStat8" data-stat-list="live" data-depends-on="liveStats"></select>
-                </label>
-
-                <div class="title">Units</div>
-                <label title="Auto follows the Units setting in Sauce's main settings">
-                    <key>Units:</key>
-                    <select name="units">
-                        <option value="auto">Auto (Sauce setting)</option>
-                        <option value="metric">Metric</option>
-                        <option value="imperial">Imperial</option>
-                    </select>
-                </label>
-
-                <div class="title">Profile</div>
-                <label>
-                    <key>Gradient color scheme:</key>
-                    <select name="colorScheme">
-                        <option value="classic">Classic (green to dark red)</option>
-                        <option value="sauce">Sauce</option>
-                        <option value="vv">Veloviewer (ish)</option>
-                        <option value="cvdBuRd">CVD-BuRd</option>
-                        <option value="cvdPRGn">CVD-PRGn</option>
-                        <option value="cvdSunset">CVD-Sunset</option>
-                        <option value="barberfish">Barberfish</option>
-                    </select>
-                </label>
-                <div class="scheme-preview" title="The selected color scheme from -10% to 20%"></div>
-                <label title="Smooth colors every point by its grade; Sections colors each section by its average grade">
-                    <key>Gradient coloring:</key>
-                    <select name="colorMode">
-                        <option value="smooth">Smooth (high resolution)</option>
-                        <option value="sections">Sections</option>
-                    </select>
-                </label>
-                <label>
-                    <key>Gradient color opacity:</key>
-                    <input type="range" name="gradientOpacity" min="0.1" max="1" step="0.05"/>
-                    <input type="number" name="gradientOpacity" min="0.1" max="1" step="0.05" style="--size: 5"/>
-                </label>
-                <label title="On a long climb, show the stretch ahead in detail, with the whole climb in a strip underneath">
-                    <key>Zoom long climbs:</key>
-                    <select name="zoomProfile">
-                        <option value="off">Off (whole climb)</option>
-                        <option value="1">Next 1 km</option>
-                        <option value="2">Next 2 km</option>
-                        <option value="5">Next 5 km</option>
-                    </select>
-                </label>
-                <label title="Zoom only on climbs longer than this (km or mi, matching your units). The climb also has to be longer than the part zoomed in on.">
-                    <key>&nbsp;&nbsp;- on climbs longer than:</key>
-                    <input type="number" name="zoomMinLength" min="0" max="50" step="0.5" style="--size: 5" data-depends-on="zoomProfile!=off"/>
-                </label>
-                <label title="Length of each section for grade labels (and colors in Sections mode)">
-                    <key>Section length:</key>
-                    <select name="chunkLength">
-                        <option value="auto">Auto</option>
-                        <option value="100">100 m</option>
-                        <option value="250">250 m</option>
-                        <option value="500">500 m</option>
-                        <option value="1000">1 km</option>
-                    </select>
-                </label>
-                <label>
-                    <key>Show grade on sections:</key>
-                    <input type="checkbox" name="showGradeLabels"/>
-                </label>
-                <label title="While climbing, color the current grade number with the gradient color scheme">
-                    <key>Color the grade number:</key>
-                    <input type="checkbox" name="colorGradeNumber"/>
-                </label>
-                <label title="Dim the part of the climb already ridden">
-                    <key>Dim completed part:</key>
-                    <input type="checkbox" name="dimCompleted"/>
-                </label>
-                <label title="Dots on the profile for riders on the climb, placed from their road position. Marked and followed riders are highlighted.">
-                    <key>Show other riders:</key>
-                    <input type="checkbox" name="showRiders"/>
-                </label>
-                <label title="Flags on the profile where the official segment (e.g. a KOM) starts or finishes, when the climb starts earlier or ends later than the timed segment">
-                    <key>Show segment start/finish:</key>
-                    <input type="checkbox" name="showSegmentFlags"/>
-                </label>
-
-                <div class="title">Window</div>
-                <label>
-                    <key>Font scaling:</key>
-                    <input type="range" name="fontScale" min="0.5" max="2" step="0.05"/>
-                    <input type="number" name="fontScale" min="0.5" max="2" step="0.05" style="--size: 5"/>
-                </label>
-                <label>
-                    <key>Theme override:</key>
-                    <select is="sauce-theme" override></select>
-                </label>
-                <label title="Mostly useful for streamers using OBS window and browser sources">
-                    <key>Solid background:</key>
-                    <input type="checkbox" name="solidBackground"/>
-                </label>
-                <label>
-                    <key>Background color:</key>
-                    <input type="color" name="backgroundColor" data-depends-on="solidBackground"/>
-                    <input type="text" name="backgroundColor" data-depends-on="solidBackground" size="7"/>
-                </label>
-                <label title="Show where Hill Radar thinks you are on the route and the data it used. Useful when reporting a problem.">
-                    <key>Show position info:</key>
-                    <input type="checkbox" name="showDebug"/>
-                </label>
-                <label title="Opacity of the panel behind the climb data">
-                    <key>Data background opacity:</key>
-                    <input type="range" name="dataTransparency" min="0" max="1" step="0.05"/>
-                    <input type="number" name="dataTransparency" min="0" max="1" step="0.05" style="--size: 5"/>
-                </label>
+                <details open>
+                    <summary><ms aria-hidden="true">route</ms><span>Climbs &amp; units<small>Detection, distance and upcoming climbs</small></span></summary>
+                    <label title="Auto follows the Units setting in Sauce's main settings">
+                        <key>Units</key>
+                        <select name="units">
+                            <option value="auto">Auto (Sauce setting)</option>
+                            <option value="metric">Metric</option>
+                            <option value="imperial">Imperial</option>
+                        </select>
+                    </label>
+                    <label title="Smallest climbs to detect. Climb score = length (m) x average grade (%). Climbs must be at least 500 m long and average at least 3%.">
+                        <key>Climb detection</key>
+                        <select name="detection">
+                            <option value="small">All climbs (small and up, score 1,500+)</option>
+                            <option value="medium">Medium and large climbs (score 3,500+)</option>
+                            <option value="large">Only large climbs (score 8,000+)</option>
+                        </select>
+                    </label>
+                    <label title="Also detect gentle climbs averaging 1.5% to 3%, such as long drags. Official KOMs count down to 2% either way.">
+                        <key>Include gentle climbs (1.5%+)</key>
+                        <input type="checkbox" name="gentleClimbs"/>
+                    </label>
+                    <label title="Show the next climb only when it is this close (km or mi, matching your units). 0 always shows the next climb.">
+                        <key>Show next climb within <span data-distance-unit></span></key>
+                        <input type="number" name="approachDistance" min="0" max="100" step="0.5" style="--size: 6"/>
+                    </label>
+                    <label title="Rows of later climbs shown under the profile. Every climb ahead is in the list: scroll it with the mouse wheel for the rest.">
+                        <key>Upcoming climbs list (rows)</key>
+                        <input type="range" name="upcomingCount" min="0" max="10" step="1"/>
+                        <input type="number" name="upcomingCount" min="0" max="10" step="1" style="--size: 4"/>
+                    </label>
+                    <label title="Hide the climb display when there is no climb to show">
+                        <key>Hide when no climb</key>
+                        <input type="checkbox" name="hideWhenIdle"/>
+                    </label>
+                </details>
+                <details>
+                    <summary><ms aria-hidden="true">trending_up</ms><span>Looking ahead<small>Steep ramps, sustained grades and route totals</small></span></summary>
+                    <label title="Mark ramps of at least 100 m at or above the selected grade. Amber edges show steep ramps. The warning distance controls when the label starts counting down. Ramps up to 60 m apart are combined if their overall average still meets the minimum.">
+                        <key>Steep section warnings</key>
+                        <input type="checkbox" name="steepWarning"/>
+                    </label>
+                    <label>
+                        <key>Minimum grade (%)</key>
+                        <input type="number" name="steepPercent" min="1" max="30" step="1" style="--size: 5" data-depends-on="steepWarning"/>
+                    </label>
+                    <label title="Use the higher of your minimum grade and the whole climb's average plus one percentage point. For an 8.3% climb with an 8% minimum, warnings start at 9.3%.">
+                        <key>Adaptive threshold</key>
+                        <input type="checkbox" name="adaptiveThreshold" data-depends-on="steepWarning"/>
+                    </label>
+                    <label>
+                        <key>Warn within <span data-distance-unit></span></key>
+                        <input type="number" name="steepRange" min="0.1" max="5" step="0.1" style="--size: 5" data-depends-on="steepWarning"/>
+                    </label>
+                    <label title="Highest average grades over 100 m, 500 m and 1 km of the displayed climb, including previews.">
+                        <key>Steepest sustained grades</key>
+                        <input type="checkbox" name="showSustained"/>
+                    </label>
+                    <label title="Remaining distance, total climbing and detected climbs including the current climb. Free rides on a loop always show the current lap.">
+                        <key>Route remaining</key>
+                        <select name="remainingScope">
+                            <option value="off">Off</option>
+                            <option value="finish">To finish</option>
+                            <option value="lap">This lap</option>
+                        </select>
+                    </label>
+                </details>
+                <details>
+                    <summary><ms aria-hidden="true">landscape</ms><span>Climb profile<small>Zoom, grade labels, riders and flags</small></span></summary>
+                    <label title="On a long climb, show the stretch ahead in detail, with the whole climb in a strip underneath">
+                        <key>Zoom long climbs</key>
+                        <select name="zoomProfile">
+                            <option value="off">Off (whole climb)</option>
+                            <option value="1">Next 1 km</option>
+                            <option value="2">Next 2 km</option>
+                            <option value="5">Next 5 km</option>
+                        </select>
+                    </label>
+                    <label title="Zoom only on climbs longer than this (km or mi, matching your units). The climb also has to be longer than the part zoomed in on.">
+                        <key>On climbs longer than <span data-distance-unit></span></key>
+                        <input type="number" name="zoomMinLength" min="0" max="50" step="0.5" style="--size: 5" data-depends-on="zoomProfile!=off"/>
+                    </label>
+                    <label>
+                        <key>Grade labels along the bottom</key>
+                        <input type="checkbox" name="showGradeLabels"/>
+                    </label>
+                    <label title="Length of each section for grade labels (and colors in Sections mode)">
+                        <key>Section length</key>
+                        <select name="chunkLength">
+                            <option value="auto">Auto</option>
+                            <option value="100">100 m</option>
+                            <option value="250">250 m</option>
+                            <option value="500">500 m</option>
+                            <option value="1000">1 km</option>
+                        </select>
+                    </label>
+                    <label title="Dim the part of the climb already ridden">
+                        <key>Dim completed part</key>
+                        <input type="checkbox" name="dimCompleted"/>
+                    </label>
+                    <label title="Dots on the profile for riders on the climb, placed from their road position. Marked and followed riders are highlighted.">
+                        <key>Show other riders</key>
+                        <input type="checkbox" name="showRiders"/>
+                    </label>
+                    <label title="Flags on the profile where the official segment (e.g. a KOM) starts or finishes, when the climb starts earlier or ends later than the timed segment">
+                        <key>Show segment start/finish</key>
+                        <input type="checkbox" name="showSegmentFlags"/>
+                    </label>
+                </details>
+                <details>
+                    <summary><ms aria-hidden="true">palette</ms><span>Gradient colors<small>Palette, shading and grade color</small></span></summary>
+                    <label>
+                        <key>Color scheme</key>
+                        <select name="colorScheme">
+                            <option value="classic">Classic (green to dark red)</option>
+                            <option value="sauce">Sauce</option>
+                            <option value="vv">Veloviewer (ish)</option>
+                            <option value="cvdBuRd">CVD-BuRd</option>
+                            <option value="cvdPRGn">CVD-PRGn</option>
+                            <option value="cvdSunset">CVD-Sunset</option>
+                            <option value="barberfish">Barberfish</option>
+                        </select>
+                    </label>
+                    <div class="scheme-preview" title="The selected color scheme from -10% to 20%"></div>
+                    <label title="Smooth colors every point by its grade; Sections colors each section by its average grade">
+                        <key>Gradient coloring</key>
+                        <select name="colorMode">
+                            <option value="smooth">Smooth (high resolution)</option>
+                            <option value="sections">Sections</option>
+                        </select>
+                    </label>
+                    <label>
+                        <key>Gradient color opacity</key>
+                        <input type="range" name="gradientOpacity" min="0.1" max="1" step="0.05"/>
+                        <input type="number" name="gradientOpacity" min="0.1" max="1" step="0.05" style="--size: 5"/>
+                    </label>
+                    <label title="While climbing, color the current grade number with the gradient color scheme">
+                        <key>Color the grade number</key>
+                        <input type="checkbox" name="colorGradeNumber"/>
+                    </label>
+                </details>
+                <details>
+                    <summary><ms aria-hidden="true">monitor_heart</ms><span>Live stats<small>During the climb</small></span></summary>
+                    <label title="While climbing, show a second row with the climb so far: time on the climb, average power, W/kg, heart rate...">
+                        <key>Show live stats</key>
+                        <input type="checkbox" name="liveStats"/>
+                    </label>
+                    <div class="stat-slots">
+                        <label>
+                            <key>1</key>
+                            <select aria-label="Live stat 1" name="liveStat1" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                        <label>
+                            <key>2</key>
+                            <select aria-label="Live stat 2" name="liveStat2" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                        <label>
+                            <key>3</key>
+                            <select aria-label="Live stat 3" name="liveStat3" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                        <label>
+                            <key>4</key>
+                            <select aria-label="Live stat 4" name="liveStat4" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                        <label>
+                            <key>5</key>
+                            <select aria-label="Live stat 5" name="liveStat5" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                        <label>
+                            <key>6</key>
+                            <select aria-label="Live stat 6" name="liveStat6" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                        <label>
+                            <key>7</key>
+                            <select aria-label="Live stat 7" name="liveStat7" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                        <label>
+                            <key>8</key>
+                            <select aria-label="Live stat 8" name="liveStat8" data-stat-list="live" data-depends-on="liveStats"></select>
+                        </label>
+                    </div>
+                </details>
+                <details>
+                    <summary><ms aria-hidden="true">flag</ms><span>Summit summary<small>After the climb</small></span></summary>
+                    <label title="When you reach the top of a climb, show your time, power, heart rate and more for a few seconds">
+                        <key>Show summit summary</key>
+                        <input type="checkbox" name="climbSummary"/>
+                    </label>
+                    <label>
+                        <key>Duration (seconds)</key>
+                        <input type="range" name="summarySeconds" min="5" max="30" step="1" data-depends-on="climbSummary"/>
+                        <input type="number" name="summarySeconds" min="5" max="30" step="1" style="--size: 4" data-depends-on="climbSummary"/>
+                    </label>
+                    <label title="Keep the finished climb's profile under the summary; off shows only the summary stats">
+                        <key>Include climb profile</key>
+                        <input type="checkbox" name="summaryProfile" data-depends-on="climbSummary"/>
+                    </label>
+                    <div class="stat-slots">
+                        <label>
+                            <key>1</key>
+                            <select aria-label="Summary stat 1" name="summaryStat1" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                        <label>
+                            <key>2</key>
+                            <select aria-label="Summary stat 2" name="summaryStat2" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                        <label>
+                            <key>3</key>
+                            <select aria-label="Summary stat 3" name="summaryStat3" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                        <label>
+                            <key>4</key>
+                            <select aria-label="Summary stat 4" name="summaryStat4" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                        <label>
+                            <key>5</key>
+                            <select aria-label="Summary stat 5" name="summaryStat5" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                        <label>
+                            <key>6</key>
+                            <select aria-label="Summary stat 6" name="summaryStat6" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                        <label>
+                            <key>7</key>
+                            <select aria-label="Summary stat 7" name="summaryStat7" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                        <label>
+                            <key>8</key>
+                            <select aria-label="Summary stat 8" name="summaryStat8" data-stat-list="summary" data-depends-on="climbSummary"></select>
+                        </label>
+                    </div>
+                </details>
+                <details>
+                    <summary><ms aria-hidden="true">tune</ms><span>Window &amp; diagnostics<small>Text size, theme, background and position</small></span></summary>
+                    <label>
+                        <key>Font scaling</key>
+                        <input type="range" name="fontScale" min="0.5" max="2" step="0.05"/>
+                        <input type="number" name="fontScale" min="0.5" max="2" step="0.05" style="--size: 5"/>
+                    </label>
+                    <label>
+                        <key>Theme override</key>
+                        <select is="sauce-theme" override></select>
+                    </label>
+                    <label title="Mostly useful for streamers using OBS window and browser sources">
+                        <key>Solid background</key>
+                        <input type="checkbox" name="solidBackground"/>
+                    </label>
+                    <label>
+                        <key>Background color</key>
+                        <input type="color" name="backgroundColor" data-depends-on="solidBackground"/>
+                        <input type="text" name="backgroundColor" data-depends-on="solidBackground" size="7"/>
+                    </label>
+                    <label title="Opacity of the panel behind the climb data">
+                        <key>Data background opacity</key>
+                        <input type="range" name="dataTransparency" min="0" max="1" step="0.05"/>
+                        <input type="number" name="dataTransparency" min="0" max="1" step="0.05" style="--size: 5"/>
+                    </label>
+                    <label title="Show where Hill Radar thinks you are on the route and the data it used. Useful when reporting a problem.">
+                        <key>Show position info</key>
+                        <input type="checkbox" name="showDebug"/>
+                    </label>
+                </details>
             </form>
         </div>
     </body>

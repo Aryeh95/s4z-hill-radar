@@ -644,6 +644,86 @@ function drawTerrain(g, {climb, points, flags, flagH, labelSize, width, bottom, 
     summit.textContent = `▲ ${toText(formatElevation(climb.endElevation, imperial))}`;
 }
 
+// Highlight every visible ramp. Reserve label space for the nearest ramp first.
+function drawRamps(parent, sections, pos, view) {
+    const {climb, full, points, width, x, y, bottom, zoom, flags, labelSize, imperial} = view;
+    const layer = svgEl('g', {'pointer-events': 'none'}, parent);
+    const size = labelSize * 1.15;
+    const range = Math.max(0.1, Math.min(5, Number(settings().steepRange) || 0.5));
+    const near = pos == null ? null : nextSection(sections, pos, range * (imperial ? metersPerMile : 1000));
+    const distance = d => d < 10 ? Math.ceil(imperial ? d * 3.28084 : d) + (imperial ? ' ft' : ' m') :
+        toText(formatDistance(d, imperial));
+    const occupied = [];
+    for (const section of sections) {
+        const active = section === near && pos >= section.start;
+        const weight = section === near ? 5 : 3.5;
+        const edge = {stroke: '#ffcc70', 'stroke-width': weight, fill: 'none'};
+        if (zoom) {
+            const sx = d => (d - full.start) / full.length * width;
+            svgEl('line', {...edge, x1: sx(section.start), x2: sx(section.end),
+                           y1: bottom + 2, y2: bottom + 2, 'stroke-width': weight * 0.7}, layer);
+        }
+        const left = Math.max(section.start, climb.start);
+        const right = Math.min(section.end, climb.end);
+        if (right > left) {
+            const ramp = points.filter(([d]) => d > left && d < right);
+            ramp.unshift([left, elevationAt(profile, left)]);
+            ramp.push([right, elevationAt(profile, right)]);
+            const line = ramp.map(([d, e]) => x(d) + ',' + y(e)).join(' ');
+            svgEl('polyline', {...edge, points: line, 'stroke-linejoin': 'round'}, layer);
+        } else if (section !== near) {
+            continue;
+        }
+        const grade = toText(formatGrade(section.grade));
+        let text = grade + ' \u00b7 ' + distance(section.end - section.start);
+        if (active) {
+            text = grade + ' \u00b7 ' + distance(section.end - pos) + ' left';
+        } else if (section === near) {
+            text = 'In ' + distance(section.start - pos) + ' \u00b7 ' + text;
+        }
+        const span = x(right) - x(left);
+        if (section !== near && span < size * 4) {
+            continue;
+        }
+        const label = svgEl('text', {class: 'ramp-label' + (section === near ? ' near' : ''),
+                                     'font-size': size, 'text-anchor': 'middle'}, layer);
+        label.textContent = text;
+        let half = label.getComputedTextLength() / 2 + 3;
+        if (section === near && half * 2 > width) {
+            label.textContent = active ? distance(section.end - pos) + ' left' :
+                'In ' + distance(section.start - pos) + ' \u00b7 ' + grade;
+            half = label.getComputedTextLength() / 2 + 3;
+        }
+        const center = (x(active ? Math.max(left, pos) : left) + x(right)) / 2;
+        const cx = Math.max(half, Math.min(width - half, center));
+        const a = cx - half;
+        const b = cx + half;
+        if (b > width || (section !== near && span < half) ||
+            occupied.some(box => a < box.right && b > box.left)) {
+            label.remove();
+            continue;
+        }
+        // Stay above the terrain, rider arrow and any flags under the text.
+        let baseline = bottom;
+        for (const [d, e] of points) {
+            if (x(d) >= a - size && x(d) <= b + size) {
+                baseline = Math.min(baseline, y(e) - size * 0.85);
+            }
+        }
+        if (pos != null && x(pos) >= a - size && x(pos) <= b + size) {
+            baseline = Math.min(baseline, y(elevationAt(profile, pos)) - 1.8 * size);
+        }
+        for (const flag of flags) {
+            if (x(flag.distance) >= a - 2 * size && x(flag.distance) <= b + 2 * size) {
+                baseline = Math.min(baseline, y(elevationAt(profile, flag.distance)) - size * 2);
+            }
+        }
+        label.setAttribute('x', cx);
+        label.setAttribute('y', Math.max(size, baseline));
+        occupied.push({left: a, right: b});
+    }
+}
+
 function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     const svg = document.querySelector('.profile svg');
     const box = svg.parentElement.getBoundingClientRect();
@@ -681,7 +761,7 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     const pad = Math.max(3, (maxE - minE) * 0.08);
     const flags = segmentFlags(climb);
     const flagH = labelSize * 1.6;
-    const top = labelSize * 1.3 + (flags.length ? flagH * 0.9 : 0);
+    const top = labelSize * (sections.length ? 2.2 : 1.3) + (flags.length ? flagH * 0.9 : 0);
     const bottom = height - 1 - stripH;
     const x = d => (d - climb.start) / climb.length * width;
     const y = e => bottom - (e - (minE - pad)) / ((maxE + pad) - (minE - pad)) * (bottom - top);
@@ -690,7 +770,7 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     const imperial = isImperial();
     // The terrain only changes with the climb, the window size or the look, so it's kept between
     // updates; only the live layer (you, the dimmed part, other riders) is redrawn each time.
-    const terrainKey = JSON.stringify([course?.key, full.start, climb.start, climb.end, width, height, fontPx,
+    const terrainKey = JSON.stringify([course?.key, full.start, climb.start, climb.end, width, height, fontPx, top,
         imperial, s.colorScheme, s.colorMode, opacity, chunkLen, !!s.showGradeLabels, flags.map(f => f.distance)]);
     let terrain = svg.querySelector(':scope > g.terrain');
     if (!terrain || terrain.dataset.key !== terrainKey) {
@@ -704,34 +784,10 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     }
     svg.querySelector(':scope > g.live')?.remove();
     const live = svgEl('g', {class: 'live'}, svg);
-    for (const [i, section] of sections.entries()) {
-        const primary = i === 0 && !positionUnknown && previewIndex == null;
-        const color = primary ? '#ffbc50' : '#54def5';
-        const band = Math.max(5, Math.min(7, labelSize * 0.4)) * (primary ? 1.5 : 1);
-        const marker = svgEl('g', {'pointer-events': 'none'}, live);
-        if (zoom) {
-            const sx = d => (d - full.start) / full.length * width;
-            const size = primary ? 4.5 : 3;
-            const sy = bottom + size / 2 + 1;
-            for (const [stroke, weight] of [['#101923', size + 2], [color, size]]) {
-                svgEl('line', {x1: sx(section.start), x2: sx(section.end), y1: sy, y2: sy,
-                               stroke, 'stroke-width': weight, 'stroke-linecap': 'round'}, marker);
-            }
-        }
-        if (section.start >= climb.end || section.end <= climb.start) {
-            continue;
-        }
-        // Trace the slope above the profile so grade labels stay legible.
-        const left = Math.max(section.start, climb.start);
-        const right = Math.min(section.end, climb.end);
-        const ramp = points.filter(([d]) => d > left && d < right);
-        ramp.unshift([left, elevationAt(profile, left)]);
-        ramp.push([right, elevationAt(profile, right)]);
-        const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - band / 2 - 2)).join(' ');
-        for (const [stroke, weight] of [['#101923', band + 2.5], [color, band]]) {
-            svgEl('polyline', {points: line, fill: 'none', stroke, 'stroke-width': weight,
-                               'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, marker);
-        }
+    terrain.querySelector('.summit-label')?.classList.toggle('hidden-by-ramps', !!sections.length);
+    if (sections.length) {
+        const rider = positionUnknown || previewIndex != null ? null : pos;
+        drawRamps(live, sections, rider, {climb, full, points, width, x, y, bottom, zoom, flags, labelSize, imperial});
     }
     if (s.showRiders && !positionUnknown && pos != null) {
         for (const r of ridersOnClimb(climb, pos)) {
@@ -760,7 +816,7 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
             const sx = (pos - full.start) / full.length * width;
             svgEl('line', {class: 'zoom-pos', x1: sx, x2: sx, y1: height - stripH + 1, y2: height}, live);
         }
-    } else if (progress.state !== 'done') {
+    } else if (progress.state !== 'done' && !sections.length) {
         const t = svgEl('text', {class: 'base-label', x: 2, y: labelSize, 'font-size': labelSize * 0.9}, live);
         t.textContent = positionUnknown ?
             `at ${toText(formatDistance(climb.start, imperial))}` :
@@ -1088,9 +1144,7 @@ const climbDetails = new WeakMap();
 function renderLookahead(el, climb, pos, imperial) {
     const s = settings();
     const grades = el.querySelector('.sustained');
-    const warning = el.querySelector('.steep-warning');
-    const key = el.querySelector('.ramp-key');
-    grades.hidden = warning.hidden = key.hidden = true;
+    grades.hidden = true;
     if (!s.showSustained && !s.steepWarning) {
         return [];
     }
@@ -1111,32 +1165,7 @@ function renderLookahead(el, climb, pos, imperial) {
         detail.sections = steepSections(profile, climb, threshold);
         detail.threshold = threshold;
     }
-    if (detail.sections.length && (pos == null || pos < climb.start)) {
-        // Previews and unknown positions have only cyan markings.
-        key.querySelector('.ramp-next').hidden = pos == null;
-        const later = key.querySelector('.ramp-later');
-        later.hidden = pos != null && detail.sections.length === 1;
-        later.textContent = pos == null ? 'Steep ramps' : 'Later ramps';
-        key.querySelector('.ramp-minimum').textContent = '≥ ' + toText(formatGrade(threshold));
-        key.hidden = false;
-    }
-    // The range controls the banner only. Keep all remaining ramps on the profile.
-    if (pos == null) {
-        return detail.sections;
-    }
-    const range = Math.max(0.1, Math.min(5, Number(s.steepRange) || 0.5));
-    const section = nextSection(detail.sections, pos, range * (imperial ? metersPerMile : 1000));
-    if (section) {
-        const ahead = section.start - pos;
-        const shortDistance = d => d < 10 ?
-            Math.ceil(imperial ? d * 3.28084 : d) + (imperial ? ' ft' : ' m') : distance(d);
-        const grade = toText(formatGrade(section.grade));
-        warning.textContent = ahead > 0 ?
-            '▲ In ' + shortDistance(ahead) + ' · ' + grade + ' for ' + distance(section.end - section.start) :
-            '▲ ' + grade + ' avg · ' + shortDistance(section.end - pos) + ' left';
-        warning.hidden = false;
-    }
-    return detail.sections.filter(ramp => ramp.end > pos);
+    return pos == null ? detail.sections : detail.sections.filter(ramp => ramp.end > pos);
 }
 
 function renderRemaining(el, pos, scope, imperial) {
@@ -1550,7 +1579,7 @@ export async function settingsMain() {
     common.initInteractionListeners();
     fillStatSelects();
     await common.initSettingsForm('form#options')();
-    // Zoom lengths in the units in use (Sauce's, unless overridden here)
+    // Keep all distance labels in the selected units.
     const units = document.querySelector('select[name="units"]');
     const zoomUnits = () => {
         let sauceImperial = common.settingsStore.get('/imperialUnits');
@@ -1558,6 +1587,9 @@ export async function settingsMain() {
             sauceImperial = common.imperialUnits;
         }
         const unit = resolveImperial(units?.value || 'auto', sauceImperial) ? 'mi' : 'km';
+        for (const el of document.querySelectorAll('[data-distance-unit]')) {
+            el.textContent = '(' + unit + ')';
+        }
         for (const o of document.querySelectorAll('select[name="zoomProfile"] option:not([value="off"])')) {
             o.textContent = `Next ${o.value} ${unit}`;
         }

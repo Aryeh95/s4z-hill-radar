@@ -41,14 +41,21 @@ test('route memory expires and cannot follow a rider switch, world change or rid
 // Exercise the actual watching subscription with a minimal Sauce and DOM stand-in.
 test('watching updates handle stale loads, free ride stats and optional route displays', async () => {
     const elements = new Map();
+    let panelWidth = 320;
     const ramps = [];
+    const labels = [];
+    const near = () => labels.find(l => l.attrs.class === 'ramp-label near');
+    const watch = async data => {
+        ramps.length = labels.length = 0;
+        await subscription(data);
+    };
     function element(selector) {
         if (!elements.has(selector)) {
             elements.set(selector, {
                 get parentElement() { return this; }, style: {setProperty() {}}, dataset: {}, classList: {toggle() {}, add() {}, remove() {}},
                 querySelector: child => element(child === '.num' ? selector + child : child), querySelectorAll: () => [], addEventListener() {},
                 replaceChildren() {}, append() {}, appendChild() {}, remove() {}, setAttribute() {},
-                getBoundingClientRect: () => ({width: 320, height: 120}),
+                getBoundingClientRect: () => ({width: panelWidth, height: 120}),
             });
         }
         return elements.get(selector);
@@ -56,17 +63,21 @@ test('watching updates handle stale loads, free ride stats and optional route di
     globalThis.document = {...element('document'), documentElement: element('html'),
         getElementById: element, createElement: element, createElementNS: (_, tag) => {
             const attrs = {};
-            return { ...element(tag), setAttribute(key, value) {
-                attrs[key] = value;
-                if (tag === 'polyline' && key === 'stroke' && ['#ffbc50', '#54def5'].includes(value)) ramps.push(attrs);
-            }};
+            return { ...element(tag), attrs, getComputedTextLength() { return this.textContent.length * 6; },
+                remove() { const i = labels.indexOf(this); if (i >= 0) labels.splice(i, 1); },
+                setAttribute(key, value) {
+                    attrs[key] = value;
+                    if (tag === 'polyline' && key === 'stroke' && value === '#ffcc70') ramps.push(attrs);
+                    if (tag === 'text' && key === 'class' && value.startsWith('ramp-label')) labels.push(this);
+                }
+            };
         }};
     globalThis.getComputedStyle = () => ({fontSize: '12px'});
     globalThis.ResizeObserver = class { observe() {} };
     const pending = Promise.withResolvers();
     const road = id => ({id, distances: [0, 1000], elevations: [0, 80],
         curvePath: {roadPercentToOffset: p => p}});
-    let watch;
+    let subscription;
     let settings;
     globalThis.sauce = {
         settingsStore: {
@@ -74,7 +85,7 @@ test('watching updates handle stale loads, free ride stats and optional route di
             get: key => key ? false : settings, addEventListener() {},
         },
         initInteractionListeners() {},
-        subscribe(name, cb) { if (name === 'athlete/watching') watch = cb; },
+        subscribe(name, cb) { if (name === 'athlete/watching') subscription = cb; },
         getRoute: id => id === 44 ?
             {distances: [0, 1000, 1100, 1300, 1900, 2100, 2200], elevations: [0, 0, 5, 25, 55, 75, 80]} :
             id === 43 ?
@@ -117,34 +128,34 @@ test('watching updates handle stale loads, free ride stats and optional route di
     assert.equal(settings.adaptiveThreshold, true);
     settings.steepWarning = true;
     await ride(2, 110);
-    assert.equal(element('.steep-warning').hidden, true);
+    assert.ok(!near());
     settings.adaptiveThreshold = false;
     await ride(2, 120);
-    assert.equal(element('.steep-warning').hidden, false);
+    assert.ok(near());
     settings.adaptiveThreshold = true;
     await ride(2, 130);
-    assert.equal(element('.steep-warning').hidden, true);
+    assert.ok(!near());
     settings.steepWarning = false;
 
     const onRoute = routeDistance => watch({athleteId: 7, state: {
         courseId: 1, routeId: 42, routeDistance, routeEnd: 1000, worldTime: routeDistance * 100,
     }});
     await onRoute(150);
-    for (const selector of ['.route-remaining', '.sustained', '.steep-warning']) {
+    for (const selector of ['.route-remaining', '.sustained']) {
         assert.equal(element(selector).hidden, true);
     }
     Object.assign(settings, {remainingScope: 'finish', showSustained: true, steepWarning: true});
     await onRoute(200);
     assert.match(element('.route-remaining').textContent, /800\s*m.*50\s*m.*1 climb$/);
     assert.match(element('.sustained').textContent, /100\s*m 10.0%.*500\s*m 7.0%.*1.00\s*km 6.0%/);
-    assert.match(element('.steep-warning').textContent, /In 200\s*m.*10\.0% for 200\s*m/);
+    assert.match(near().textContent, /In 200\s*m.*10\.0%.*200\s*m/);
     settings.units = 'imperial';
     await onRoute(500);
     assert.match(element('.route-remaining').textContent, /0.31\s*mi.*98\s*ft/);
-    assert.match(element('.steep-warning').textContent, /328\s*ft left/);
+    assert.match(near().textContent, /328\s*ft left/);
     settings.steepPercent = 12;
     await onRoute(510);
-    assert.equal(element('.steep-warning').hidden, true);
+    assert.ok(!near());
 
     Object.assign(settings, {units: 'metric', steepPercent: 8});
     const rampStyles = async routeDistance => {
@@ -152,33 +163,31 @@ test('watching updates handle stale loads, free ride stats and optional route di
         await watch({athleteId: 7, state: {
             courseId: 1, routeId: 43, routeDistance, routeEnd: 1200, worldTime: 60000 + routeDistance * 100,
         }});
-        for (const attrs of ramps) {
-            assert.equal(attrs['stroke-dasharray'], undefined);
-            assert.equal(attrs['stroke-linecap'], 'round');
-        }
-        return ramps.map(attrs => attrs.stroke);
+        return ramps.map(attrs => attrs['stroke-width']);
     };
-    assert.deepEqual(await rampStyles(0), ['#ffbc50', '#54def5']);
-    assert.ok(ramps[0]['stroke-width'] > ramps[1]['stroke-width']);
-    assert.deepEqual(await rampStyles(300), ['#ffbc50']);
-    assert.equal(element('.steep-warning').hidden, true);  // next ramp still 600 m away
-    assert.deepEqual(await rampStyles(400), ['#ffbc50']);
-    assert.equal(element('.steep-warning').hidden, false);
+    assert.deepEqual(await rampStyles(0), [5, 3.5]);
+    assert.equal(labels.length, 2);
+    assert.match(labels[1].textContent, /10.0%.*200/);
+    panelWidth = 140;
+    assert.deepEqual(await rampStyles(50), [5, 3.5]);
+    assert.equal(labels.length, 1);  // keep the countdown and both edges in a narrow panel
+    assert.match(near().textContent, /In 50/);
+    panelWidth = 320;
+    assert.deepEqual(await rampStyles(300), [3.5]);
+    assert.ok(!near());  // next ramp still 600 m away
+    assert.deepEqual(await rampStyles(400), [5]);
+    assert.ok(near());
     assert.deepEqual(await rampStyles(1100), []);
     const approach = routeDistance => watch({athleteId: 7, state: {
         courseId: 1, routeId: 44, routeDistance, routeEnd: 2200, worldTime: 200000 + routeDistance * 100,
     }});
     await approach(100);
-    assert.equal(element('.ramp-key').hidden, false);
-    assert.equal(element('.ramp-next').hidden, false);
-    assert.equal(element('.ramp-later').hidden, false);
-    assert.equal(element('.ramp-minimum').textContent, '≥ 8.0%');
-    assert.equal(element('.steep-warning').hidden, true);
+    assert.equal(labels.length, 2);
+    assert.ok(!near());
     await approach(900);
-    assert.equal(element('.steep-warning').hidden, false);
-    assert.equal(element('.ramp-key').hidden, false);
+    assert.match(near().textContent, /In 200/);
     await approach(1100);
-    assert.equal(element('.ramp-key').hidden, true);
+    assert.match(near().textContent, /200.*left/);
     settings.steepWarning = false;
     assert.deepEqual(await rampStyles(0), []);
 });
