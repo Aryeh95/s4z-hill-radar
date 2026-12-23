@@ -52,8 +52,12 @@ test('watching updates handle stale loads, free ride stats and optional route di
     };
     function element(selector) {
         if (!elements.has(selector)) {
+            const classes = new Set();
             elements.set(selector, {
-                get parentElement() { return this; }, style: {setProperty() {}}, dataset: {}, classList: {toggle() {}, add() {}, remove() {}},
+                classes,
+                get parentElement() { return this; }, style: {setProperty() {}}, dataset: {}, classList: {
+                    toggle(name, on) { classes[on ? 'add' : 'delete'](name); }, add() {}, remove() {},
+                },
                 querySelector: child => element(child === '.num' ? selector + child : child), querySelectorAll: () => [], addEventListener() {},
                 replaceChildren() {}, append() {}, appendChild() {}, remove() {}, setAttribute() {},
                 getBoundingClientRect: () => ({width: panelWidth, height: 120}),
@@ -94,7 +98,7 @@ test('watching updates handle stale loads, free ride stats and optional route di
         },
         initInteractionListeners() {},
         subscribe(name, cb) { if (name === 'athlete/watching') subscription = cb; },
-        getRoute: id => id === 44 ?
+        getRoute: id => id === 45 ? {distances: [0, 500, 1000], elevations: [0, 2, 4]} : id === 44 ?
             {distances: [0, 1000, 1100, 1300, 1900, 2100, 2200], elevations: [0, 0, 5, 25, 55, 75, 80]} :
             id === 43 ?
             {distances: [0, 100, 300, 900, 1100, 1200], elevations: [0, 5, 25, 55, 75, 80]} :
@@ -164,6 +168,23 @@ test('watching updates handle stale loads, free ride stats and optional route di
     settings.steepPercent = 12;
     await onRoute(510);
     assert.ok(!near());
+
+    // With no climb to show, Hide when no climb leaves the route remaining row unless turned off.
+    const onFlat = routeDistance => watch({athleteId: 7, state: {
+        courseId: 1, routeId: 45, routeDistance, routeEnd: 1000, worldTime: 55000 + routeDistance * 100,
+    }});
+    const {classes} = element('content');
+    settings.hideWhenIdle = true;
+    await onFlat(100);
+    assert.ok(classes.has('hide-idle') && classes.has('keep-remaining'));
+    assert.equal(element('.route-remaining').hidden, false);
+    assert.doesNotMatch(element('.route-remaining').textContent, /climb/);
+    settings.keepRemaining = false;
+    await onFlat(110);
+    assert.ok(classes.has('hide-idle') && !classes.has('keep-remaining'));
+    Object.assign(settings, {hideWhenIdle: false, keepRemaining: true});
+    await onFlat(120);
+    assert.ok(!classes.has('hide-idle') && !classes.has('keep-remaining'));
 
     Object.assign(settings, {units: 'metric', steepPercent: 8});
     const rampStyles = async routeDistance => {

@@ -89,7 +89,7 @@ Turn on any of these displays independently in **Settings → Looking ahead**. A
   - Ramps must meet the threshold for at least 100 consecutive metres, measured in 20 m steps. Ramps up to 60 m apart share one warning when their combined average grade, including the gap, meets the minimum. Change **Climb profile > Grade labels along the bottom** independently of ramp labels.
   - **Adaptive threshold** (on by default when steep warnings are enabled) uses the higher of your minimum grade and the whole climb's average grade rounded to one decimal place plus one percentage point. With the default 8% minimum, an 8.3% climb uses 9.3% and a 5% climb stays at 8%. The threshold applies to the labels and profile markings and stays fixed throughout the climb.
 - **Steepest sustained grades** shows the highest average grade over a continuous 100 m, 500 m and 1 km anywhere on the climb. Windows longer than the climb are omitted. The distances are fixed and shown in your units. These figures also appear when previewing climbs.
-- **Route remaining** shows distance, cumulative ascent and the number of detected climbs left, including the current climb. Ascent includes small rises below your detection threshold. Choose **To finish** for the full event or **This lap** for the current lap, whichever ends first. Free rides on loops and rides past an event finish show the current lap. Video routes show the distance to the end of the video route. The row is hidden when only the current road is known, in the Climb Portal, when your position is unknown or when **Hide when no climb** hides the overlay.
+- **Route remaining** shows distance, cumulative ascent and the number of detected climbs left, including the current climb. Ascent includes small rises below your detection threshold. Choose **To finish** for the full event or **This lap** for the current lap, whichever ends first. Free rides on loops and rides past an event finish show the current lap. Video routes show the distance to the end of the video route. The row is hidden when only the current road is known, in the Climb Portal, or when your position is unknown. With **Hide when no climb** on, the row stays by itself when there is no climb to show; turn off **Keep route remaining when hidden** to hide it too.
 
 ## Settings
 
@@ -102,7 +102,7 @@ Expand any of the seven groups to edit its settings. **Live stats** and **Summit
 - Live climb stats while climbing: on/off and up to eight stats (each can be off)
 - Show other riders on the climb profile
 - Show segment start/finish flags
-- Hide when no climb
+- Hide when no climb, with the option to keep route remaining showing
 - Upcoming climbs list: how many rows show (0 to 10); every climb ahead is in the list, scroll it with the mouse wheel for the rest
 - Units: Auto (follows Sauce), Metric or Imperial
 - Gradient color scheme: Classic, Sauce, Veloviewer (ish), CVD-BuRd, CVD-PRGn, CVD-Sunset, Barberfish, with a preview of the selected scheme

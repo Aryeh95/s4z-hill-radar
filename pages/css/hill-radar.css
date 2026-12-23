@@ -29,6 +29,12 @@ html:not(.settings-page) body {
     visibility: hidden;
 }
 
+/* Only the route remaining row is left, without a gap for the hidden message */
+#content.keep-remaining .idle,
+#content.keep-remaining .upcoming {
+    display: none;
+}
+
 .climb {
     display: flex;
     flex-direction: column;
@@ -278,7 +284,7 @@ html:not(.settings-page) body {
 
 .lookahead[hidden],
 #content.summary-profile .climb .lookahead,
-#content.hide-idle .route-remaining {
+#content.hide-idle:not(.keep-remaining) .route-remaining {
     display: none;
 }
 
@@ -633,7 +639,8 @@ html:not(.settings-page) body {
     white-space: normal;
 }
 
-#options label.disabled {
+#options label.disabled,
+#options:has([name="remainingScope"] option[value="off"]:checked) label:has([name="keepRemaining"]) {
     display: none;
 }
 

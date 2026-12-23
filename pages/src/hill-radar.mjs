@@ -29,6 +29,7 @@ common.settingsStore.setDefault({
     showSustained: false,
     remainingScope: 'off',
     hideWhenIdle: false,
+    keepRemaining: true,
     upcomingCount: 2,
     colorScheme: 'classic',
     colorMode: 'smooth',
@@ -73,6 +74,7 @@ common.settingsStore.get('adaptiveThreshold', true);
 common.settingsStore.get('steepPercent', 8);
 common.settingsStore.get('steepRange', 0.5);
 common.settingsStore.get('remainingScope', 'off');
+common.settingsStore.get('keepRemaining', true);
 
 const settings = () => common.settingsStore.get();
 
@@ -1203,9 +1205,12 @@ function renderRemaining(el, pos, scope, imperial) {
     const left = scope && scope !== 'off' ? routeRemaining(course, climbs, pos, scope === 'lap') : null;
     el.hidden = !left;
     if (left) {
-        el.textContent = [left.label, toText(formatDistance(left.distance, imperial)),
-            '↑ ' + toText(formatElevation(left.ascent, imperial)),
-            left.count + (left.count === 1 ? ' climb' : ' climbs')].join(' · ');
+        const parts = [left.label, toText(formatDistance(left.distance, imperial)),
+            '↑ ' + toText(formatElevation(left.ascent, imperial))];
+        if (left.count) {
+            parts.push(left.count + (left.count === 1 ? ' climb' : ' climbs'));
+        }
+        el.textContent = parts.join(' · ');
     }
 }
 
@@ -1276,7 +1281,7 @@ function render() {
     if (showList) {
         climbEl.hidden = true;
         idleEl.textContent = '';
-        content.classList.remove('hide-idle');
+        content.classList.remove('hide-idle', 'keep-remaining');
         renderUpcoming([], positionUnknown);
         renderRouteList(pos, positionUnknown);
         return;
@@ -1301,7 +1306,9 @@ function render() {
     climbEl.classList.toggle('previewing', previewing);
     climbEl.querySelector('.preview-close').hidden = !previewing;
     idleEl.textContent = climb || showSummary ? '' : message;
-    content.classList.toggle('hide-idle', !climb && !showSummary && !!s.hideWhenIdle);
+    const hideIdle = !climb && !showSummary && !!s.hideWhenIdle;
+    content.classList.toggle('hide-idle', hideIdle);
+    content.classList.toggle('keep-remaining', hideIdle && !!s.keepRemaining);
     // Later climbs, all of them: the setting is how many rows show, and the list scrolls for the
     // rest. While the summary covers the climb view, the next climb is listed too.
     const upcoming = [];

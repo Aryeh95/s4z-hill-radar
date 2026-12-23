@@ -67,6 +67,10 @@
                         <key>Hide when no climb</key>
                         <input type="checkbox" name="hideWhenIdle"/>
                     </label>
+                    <label title="Leave the Route remaining row showing when the rest is hidden">
+                        <key>Keep route remaining when hidden</key>
+                        <input type="checkbox" name="keepRemaining" data-depends-on="hideWhenIdle"/>
+                    </label>
                 </details>
                 <details>
                     <summary><ms aria-hidden="true">trending_up</ms><span>Looking ahead<small>Steep ramps, sustained grades and route totals</small></span></summary>

@@ -7,7 +7,7 @@
 - Settings are organized into seven collapsible groups with separate live and summit stat layouts.
 - Steep warnings adapt by default to one percentage point above the climb's average grade when that exceeds your minimum. Turn off Adaptive threshold to use a fixed grade.
 - See the steepest 100 m, 500 m and 1 km on each climb, including in previews.
-- Show distance, ascent and climbs remaining to the finish or the end of this lap, including small rises between climbs in the ascent total.
+- Show distance, ascent and climbs remaining to the finish or the end of this lap, including small rises between climbs in the ascent total. It stays up by itself when Hide when no climb hides the rest, unless you turn off Keep route remaining when hidden.
 
 ### Live stats and comparisons
 - Live stats and climb summaries now work without a selected route when Sauce can locate you on the current road.
