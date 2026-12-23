@@ -1,7 +1,8 @@
 # Publishes a GitHub release when the version in manifest.json changes on main:
 # creates the v<version> tag, builds the store zip and attaches it, with the
 # version's CHANGELOG.md section as the release notes. Does nothing if that
-# version is already tagged.
+# version is already tagged, and fails if CHANGELOG.md still has unreleased changes.
+# To release a version from another branch, run it by hand on that branch.
 name: Release
 
 on:
@@ -56,15 +57,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          awk -v v="$VERSION" '
-            index($0, "## " v " ") == 1 || $0 == "## " v { found = 1; next }
-            found && /^## / { exit }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          if ! grep -q '[^[:space:]]' notes.md; then
-            echo "No CHANGELOG.md section for $VERSION" >&2
-            exit 1
-          fi
+          node scripts/release-notes.mjs "$VERSION" > notes.md
           cat notes.md
 
       - name: Create release

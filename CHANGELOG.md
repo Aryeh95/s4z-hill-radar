@@ -10,22 +10,29 @@
 - Show distance, ascent and climbs remaining to the finish or the end of this lap, including small rises between climbs in the ascent total. It stays up by itself when Hide when no climb hides the rest, unless you turn off Keep route remaining when hidden.
 
 ### Live stats and comparisons
-- Live stats and climb summaries now work without a selected route when Sauce can locate you on the current road.
-- Climb Portal comparisons now require the same road, direction and difficulty.
-- Starting more than 15 m into a climb counts as a partial effort and no longer sets a best time.
-- Starting a new ride clears the previous ride's comparisons.
 - A climb to an event's finish line counts to the line itself. It used to end up to 20 m before it.
 - Grades and colors are right at the very start and end of a road, such as the bottom of a Climb Portal climb. They used to show too low there.
 
 ### Route tracking
-- Switching riders or worlds clears the remembered route.
-- If you change routes while one is loading, the earlier route can no longer replace the current one.
 - Timed events no longer show a finish after the first lap. They show the current lap, like a free ride.
 - If Sauce doesn't know an event yet when you join, Hill Radar looks it up again every 30 seconds instead of leaving out the finish for the whole lap.
 - On a route Sauce doesn't have yet, live stats no longer reset every 10 minutes.
 - If planning the next lap fails, the climbs you're riding stay up.
 
+## 0.6.1 (2026-12-20)
+
+### Live stats and comparisons
+- Live stats and climb summaries now work without a selected route when Sauce can locate you on the current road.
+- Climb Portal comparisons now require the same road, direction and difficulty.
+- Starting more than 15 m into a climb counts as a partial effort and no longer sets a best time.
+- Starting a new ride clears the previous ride's comparisons.
+
+### Route tracking
+- Switching riders or worlds clears the remembered route.
+- If you change routes while one is loading, the earlier route can no longer replace the current one.
+
 ### Climb names
+
 - The 2 km climb up to the Leith Hill segment in London is named "Leith Hill Approach" (Greatest London Loop, Triple Loops, Surrey Hills, Leith Hill After Party).
 - The climb up the elevated glass road on Hudson Hustle is named "Sky Road Climb", matching "Harlem Hill + Sky Road Climb" on routes that ride all of Harlem Hill first.
 - Climbs that ride half or more of an official KOM their route doesn't list are named after it, as "<KOM> (partial)": e.g. Epic KOM Reverse (partial) on Mountain Mash, Big Loop Reverse, The Mega Pretzel and ZG25 Queen; Epic KOM (partial) on Tides and Temples and Mayan Mash; Zwift KOM (partial) at the start of Downtown Eruption. 25 climbs on 24 routes that had no name.
