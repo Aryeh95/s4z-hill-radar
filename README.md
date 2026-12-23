@@ -1,5 +1,7 @@
 # Hill Radar for Sauce for Zwift
 
+<a href="https://mods.sauce.llc"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmod-rank.sauce.llc%2F2db0e8e9-9969-40fa-a008-545eb4e30a6d-onlyinstalls.json&query=%24&label=mod%20store%20installs&color=0f7c80" alt="Mod store installs"></a>
+
 A [Sauce for Zwift](https://www.sauce.llc/products/sauce4zwift/) mod that finds the climbs on the route you are riding and shows the current or next climb, the same idea as a bike computer's climb feature:
 
 - A profile of the climb colored by gradient, with your position on it
