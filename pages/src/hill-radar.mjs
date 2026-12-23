@@ -1201,7 +1201,8 @@ function renderLookahead(el, climb, pos, imperial) {
     return pos == null ? detail.sections : detail.sections.filter(ramp => ramp.end > pos);
 }
 
-function renderRemaining(el, pos, scope, imperial) {
+// noneShown: the message above already says there are no climbs left
+function renderRemaining(el, pos, scope, imperial, noneShown) {
     const left = scope && scope !== 'off' ? routeRemaining(course, climbs, pos, scope === 'lap') : null;
     el.hidden = !left;
     if (left) {
@@ -1209,6 +1210,8 @@ function renderRemaining(el, pos, scope, imperial) {
             '↑ ' + toText(formatElevation(left.ascent, imperial))];
         if (left.count) {
             parts.push(left.count + (left.count === 1 ? ' climb' : ' climbs'));
+        } else if (!noneShown) {
+            parts.push('no climbs left');
         }
         el.textContent = parts.join(' · ');
     }
@@ -1268,7 +1271,6 @@ function render() {
         }
     }
     renderDebug(state, pos, positionUnknown);
-    renderRemaining(content.querySelector('.route-remaining'), renderPos, s.remainingScope, imperial);
     trackEffort(state, pos, positionUnknown);
     const summaryEl = content.querySelector('.summary');
     const showSummary = !!(summary && Date.now() < summary.until && previewIndex == null && !showList);
@@ -1282,6 +1284,7 @@ function render() {
         climbEl.hidden = true;
         idleEl.textContent = '';
         content.classList.remove('hide-idle', 'keep-remaining');
+        renderRemaining(content.querySelector('.route-remaining'), renderPos, s.remainingScope, imperial, false);
         renderUpcoming([], positionUnknown);
         renderRouteList(pos, positionUnknown);
         return;
@@ -1309,6 +1312,8 @@ function render() {
     const hideIdle = !climb && !showSummary && !!s.hideWhenIdle;
     content.classList.toggle('hide-idle', hideIdle);
     content.classList.toggle('keep-remaining', hideIdle && !!s.keepRemaining);
+    renderRemaining(content.querySelector('.route-remaining'), renderPos, s.remainingScope, imperial,
+                    !!idleEl.textContent && !hideIdle);
     // Later climbs, all of them: the setting is how many rows show, and the list scrolls for the
     // rest. While the summary covers the climb view, the next climb is listed too.
     const upcoming = [];

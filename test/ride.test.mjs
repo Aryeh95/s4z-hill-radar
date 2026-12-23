@@ -178,12 +178,14 @@ test('watching updates handle stale loads, free ride stats and optional route di
     await onFlat(100);
     assert.ok(classes.has('hide-idle') && classes.has('keep-remaining'));
     assert.equal(element('.route-remaining').hidden, false);
-    assert.doesNotMatch(element('.route-remaining').textContent, /climb/);
+    assert.match(element('.route-remaining').textContent, / · no climbs left$/);
     settings.keepRemaining = false;
     await onFlat(110);
     assert.ok(classes.has('hide-idle') && !classes.has('keep-remaining'));
     Object.assign(settings, {hideWhenIdle: false, keepRemaining: true});
     await onFlat(120);
+    assert.equal(element('.idle').textContent, 'No climbs on this route');
+    assert.doesNotMatch(element('.route-remaining').textContent, /climb/);
     assert.ok(!classes.has('hide-idle') && !classes.has('keep-remaining'));
 
     Object.assign(settings, {units: 'metric', steepPercent: 8});
