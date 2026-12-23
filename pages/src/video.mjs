@@ -1,6 +1,7 @@
 // Zwift video routes (course 18) from Hill Radar's own copy of their roads, for when Sauce
 // doesn't have them. Pure module (no Sauce imports).
 
+import {decodeDeltas} from './delta.mjs';
 import {videoCourseId, videoRoads} from './video-roads.mjs';
 
 export {videoCourseId};
@@ -11,16 +12,6 @@ export {videoCourseId};
  */
 export function isVideoRoad(courseId, roadId) {
     return courseId === videoCourseId && Object.hasOwn(videoRoads, roadId);
-}
-
-function decode(s) {
-    const out = [];
-    let x = 0;
-    for (const v of s.split(',')) {
-        x += Number(v);
-        out.push(x / 10);
-    }
-    return out;
 }
 
 const cache = new Map();
@@ -36,8 +27,8 @@ export function videoRoad(roadId) {
     }
     if (!cache.has(roadId)) {
         const r = videoRoads[roadId];
-        const distances = decode(r.distances);
-        const elevations = decode(r.elevations);
+        const distances = decodeDeltas(r.distances);
+        const elevations = decodeDeltas(r.elevations);
         if (distances.length !== elevations.length || distances.length < 4) {
             cache.set(roadId, null);
         } else {

@@ -92,6 +92,18 @@ export function assembleRoute(route, {eventLaps=null, distance=null, minLaps=1, 
 }
 
 
+/** A road's profile in the riding direction, as new arrays. */
+export function roadProfile(road, reverse) {
+    const distances = Array.from(road.distances);
+    const elevations = Array.from(road.elevations);
+    if (!reverse) {
+        return {distances, elevations};
+    }
+    const total = distances[distances.length - 1];
+    return {distances: distances.reverse().map(x => total - x), elevations: elevations.reverse()};
+}
+
+
 /** Course key without the planned lap count (same route, same ride). */
 export function baseKey(key) {
     return key ? key.replace(/^((?:route|event):[^:]+):\d+$/, '$1') : key;
@@ -305,9 +317,12 @@ export function lapOf(course, distance) {
 }
 
 
-/** Free ride on a lapped route: the course is planned a few laps ahead with no end. */
+/**
+ * A lapped route with no finish line (free ride, timed event): the course is planned a few laps
+ * ahead with no end.
+ */
 export function isOpenEnded(course) {
-    return !!(course && course.key?.startsWith('route:') && course.laps && course.laps.length > 1);
+    return !!(course && course.mode === 'route' && course.finish == null && course.laps?.length > 1);
 }
 
 /** Past the finish of an event (riding on after it ended). */

@@ -9,82 +9,15 @@ import {fallbackClimbName, climbNameByShape, climbNameFromKom, komStep} from './
 import {portalClimbs} from './climb-names.mjs';
 import {isVideoRoad, videoRoad, videoRoadOffset, videoCourseId} from './video.mjs';
 import {RideSession, climbKey, sameClimb} from './ride.mjs';
-import {sustainedGrades, steepThreshold, steepSections, nextSection, routeRemaining} from './lookahead.mjs';
+import {sustainedGrades, steepThreshold, steepSections, routeRemaining} from './lookahead.mjs';
+import {layoutRampLabels, boxesOverlap} from './ramps.mjs';
+import {settings, isImperial} from './settings.mjs';
 import * as C from './course.mjs';
-import {resolveImperial, formatDistance, formatElevation, formatGrade, toText, metersPerMile} from './units.mjs';
+import {formatDistance, formatElevation, formatGrade, toText, metersPerMile} from './units.mjs';
 
 const doc = document.documentElement;
 const GENTLE_MIN_GRADE = 0.015;  // "Include gentle climbs": 1.5% instead of 3%
 const svgNS = 'http://www.w3.org/2000/svg';
-
-common.settingsStore.setDefault({
-    detection: 'small',
-    gentleClimbs: false,
-    units: 'auto',
-    approachDistance: 0,
-    steepWarning: false,
-    steepPercent: 8,
-    adaptiveThreshold: true,
-    steepRange: 0.5,
-    showSustained: false,
-    remainingScope: 'off',
-    hideWhenIdle: false,
-    keepRemaining: true,
-    upcomingCount: 2,
-    colorScheme: 'classic',
-    colorMode: 'smooth',
-    gradientOpacity: 0.9,
-    chunkLength: 'auto',
-    zoomProfile: 'off',
-    zoomMinLength: 3,  // km or mi
-    showGradeLabels: true,
-    dimCompleted: true,
-    showSegmentFlags: true,
-    showRiders: false,
-    colorGradeNumber: false,
-    fontScale: 1,
-    solidBackground: false,
-    backgroundColor: '#00ff00',
-    dataTransparency: 0.7,
-    showDebug: false,
-    climbSummary: true,
-    summarySeconds: 12,
-    summaryProfile: true,
-    summaryStat1: 'time',
-    summaryStat2: 'avgPower',
-    summaryStat3: 'wkg',
-    summaryStat4: 'vam',
-    summaryStat5: 'avgHR',
-    summaryStat6: 'maxHR',
-    summaryStat7: 'avgSpeed',
-    summaryStat8: 'avgCadence',
-    liveStats: false,
-    liveStat1: 'time',
-    liveStat2: 'avgPower',
-    liveStat3: 'wkg',
-    liveStat4: 'avgHR',
-    liveStat5: 'off',
-    liveStat6: 'off',
-    liveStat7: 'off',
-    liveStat8: 'off',
-});
-
-// Sauce applies setDefault only to new windows. Fill the missing keys on upgrades.
-common.settingsStore.get('adaptiveThreshold', true);
-common.settingsStore.get('steepPercent', 8);
-common.settingsStore.get('steepRange', 0.5);
-common.settingsStore.get('remainingScope', 'off');
-common.settingsStore.get('keepRemaining', true);
-
-const settings = () => common.settingsStore.get();
-
-// Zoom length was in metres (beta builds); it's now in km or mi, matching the units
-{
-    const z = Number(settings().zoomProfile);
-    if (z >= 100) {
-        common.settingsStore.set('zoomProfile', String(z / 1000));
-    }
-}
 
 let course;         // {key, mode, distances, elevations, laps, segments}
 let profile;        // buildProfile() result for the course
@@ -93,22 +26,16 @@ let lastState;
 let building;
 let showList = false;       // route climbs list open
 let effort = null;          // ClimbEffort for the climb being ridden (or just ahead)
+let finished = null;        // the effort's final stats, if it finished a little before the top
 let summary = null;         // {stats, until}: summary shown after topping a climb
 let lastSampleTime = null;
 let lastWeight = null;
 let previewIndex = null;    // climb being previewed (index into climbs)
 
 
-function isImperial() {
-    let sauceImperial = common.settingsStore.get('/imperialUnits');
-    if (sauceImperial == null) {
-        sauceImperial = common.imperialUnits;
-    }
-    return resolveImperial(settings().units, sauceImperial);
-}
-
-
 // ---------- Course (the road ahead) ----------
+
+const baseKey = C.baseKey;
 
 function neededLaps(route, state) {
     return route?.supportedLaps ? Math.max(2, (state.laps || 0) + 2) : 1;
@@ -132,13 +59,12 @@ function portalScale(state) {
 }
 
 // Routes Sauce doesn't have yet (e.g. new routes on a new map before Sauce's data is
-// updated): course key -> when that was found. Meanwhile the current road is shown.
-const missingRoutes = new Map();
-const missingRouteRetryMs = 10 * 60 * 1000;
+// updated), by course key without the lap count. The current road is shown instead. Not looked up
+// again: Sauce remembers the miss until the window reloads.
+const missingRoutes = new Set();
 
 function routeMissing(key) {
-    const t = missingRoutes.get(key);
-    return t != null && Date.now() - t < missingRouteRetryMs;
+    return missingRoutes.has(baseKey(key));
 }
 
 function courseKey(state) {
@@ -188,16 +114,25 @@ async function getSegmentNames(ids) {
     return names;
 }
 
+const eventRetryMs = 30000;  // Sauce looks an unknown event up again after this long
+
 async function buildRouteCourse(state, key, request) {
     let routeId = session.routeId(state);
     let eventLaps = null;
     let distance = null;
+    let retryAt = null;
     if (state.eventSubgroupId) {
         const sg = await common.getEventSubgroup(state.eventSubgroupId);
         if (sg && sg.routeId) {
             routeId = sg.routeId;
-            eventLaps = sg.laps || 1;
-            distance = sg.distanceInMeters || null;
+            if (!sg.durationInSeconds) {  // timed events have no finish line
+                eventLaps = sg.laps || 1;
+                distance = sg.distanceInMeters || null;
+            }
+        } else {
+            // Sauce can take a while to learn about an event. Until then show its route without a
+            // finish, and look again.
+            retryAt = Date.now() + eventRetryMs;
         }
     }
     if (!routeId) {
@@ -208,7 +143,7 @@ async function buildRouteCourse(state, key, request) {
         return null;
     }
     if (!route || !route.distances || !route.elevations) {
-        missingRoutes.set(key, Date.now());
+        missingRoutes.add(baseKey(key));
         return null;
     }
     if (!state.eventSubgroupId) {
@@ -219,7 +154,7 @@ async function buildRouteCourse(state, key, request) {
     const segmentNames = await getSegmentNames(Array.from(new Set(routeSegments.map(x => x.id))));
     const layout = C.assembleRoute(route, {eventLaps, distance, minLaps: neededLaps(route, state), segmentNames});
     return {key, mode: 'route', routeId, name: route.name, courseId: route.courseId ?? state.courseId,
-            eventLaps, ...layout};
+            eventLaps, retryAt, ...layout};
 }
 
 async function buildRoadCourse(state, key) {
@@ -230,13 +165,7 @@ async function buildRoadCourse(state, key) {
     if (!road || !road.distances || !road.elevations) {
         return null;
     }
-    let distances = Array.from(road.distances);
-    let elevations = Array.from(road.elevations);
-    if (state.reverse) {
-        const total = distances[distances.length - 1];
-        distances = distances.reverse().map(x => total - x);
-        elevations = elevations.reverse();
-    }
+    const {distances, elevations} = C.roadProfile(road, state.reverse);
     const routeKey = routeCourseKey(state);
     return {key, mode: 'road', road, reverse: !!state.reverse, courseId: state.courseId, distances, elevations,
             segments: await roadSegments(state, road, distances[distances.length - 1]),
@@ -282,26 +211,20 @@ async function buildPortalCourse(state, key) {
     if (!road || !road.distances || !road.elevations) {
         return null;
     }
-    let distances = Array.from(road.distances);
-    let elevations = Array.from(road.elevations);
-    if (state.reverse) {
-        const total = distances[distances.length - 1];
-        distances = distances.reverse().map(x => total - x);
-        elevations = elevations.reverse();
-    }
+    const {distances, elevations: fullElevations} = C.roadProfile(road, state.reverse);
     // The climb runs from the bottom to Zwift's finish gate, not the flat run-out past it.
     // Sauce 2.3+ gives the gate's position and the climb's name; otherwise end at the top.
     const total = distances[distances.length - 1];
     let end = portalGateDistance(road, total, !!state.reverse);
     const gate = end != null;
     if (!gate) {
-        end = portalClimbEnd(distances, elevations);
+        end = portalClimbEnd(distances, fullElevations);
     }
-    const start = portalClimbStart(distances, elevations, end);
+    const start = portalClimbStart(distances, fullElevations, end);
     // Difficulty scales the gradient, so scale the height gained from the bottom.
     const scale = portalScale(state);
-    const base = elevations[0];
-    elevations = elevations.map(x => base + (x - base) * scale);
+    const base = fullElevations[0];
+    const elevations = fullElevations.map(x => base + (x - base) * scale);
     // Older Sauce: known climbs are named from a list; newer ones are recognised by
     // actually climbing. Other portal roads get normal detection.
     const info = portalClimbs[state.roadId];
@@ -446,8 +369,6 @@ function detect() {
     }
 }
 
-const baseKey = C.baseKey;
-
 let failedBuild = null;   // {key, time}: don't retry a failed load every update
 // Where the ride started on the route ({base, pos}), when Zwift put the rider past the start of
 // the route's profile. Only learned at the start of a ride, so climbs are never renumbered mid-ride.
@@ -477,7 +398,7 @@ async function onWatching(ad) {
         lastPosition = null;
         lastSampleTime = null;
         previewIndex = null;
-        effort = null;
+        effort = finished = null;
         summary = null;
         course = null;
         detect();
@@ -489,27 +410,30 @@ async function onWatching(ad) {
         learnRideStart(state);
     }
     const recentlyFailed = failedBuild && failedBuild.key === key && Date.now() - failedBuild.time < 15000;
-    if (key && (!course || course.key !== key) && !building && !recentlyFailed) {
+    const outdated = !course || course.key !== key || (course.retryAt != null && Date.now() >= course.retryAt);
+    if (key && outdated && !building && !recentlyFailed) {
         // Compare request identity too: A -> B -> A can have two loads for A in flight.
         const request = {key};
         building = request;
-        render();
         try {
+            render();
             const result = await buildCourse(state, key, request);
             if (building !== request) {
                 return;
             }
-            course = result;
-            failedBuild = course ? null : {key, time: Date.now()};
-            detect();
+            failedBuild = result ? null : {key, time: Date.now()};
+            // Planning more laps can fail; the course so far still covers this one, so keep it.
+            // (A course for another ride or route is already cleared above.)
+            if (result) {
+                course = result;
+                detect();
+            }
         } catch(e) {
             if (building !== request) {
                 return;
             }
             console.error('Hill Radar: failed to load course', e);
             failedBuild = {key, time: Date.now()};
-            course = null;
-            detect();
         } finally {
             if (building === request) {
                 building = null;
@@ -646,22 +570,28 @@ function drawTerrain(g, {climb, points, flags, flagH, labelSize, width, bottom, 
     summit.textContent = `▲ ${toText(formatElevation(climb.endElevation, imperial))}`;
 }
 
-// Highlight every visible ramp. Reserve label space for the nearest ramp first.
+// Outline the ramps left on the climb and label them. Returns the labels' boxes.
 function drawRamps(parent, sections, pos, view) {
-    const {climb, full, points, width, x, y, bottom, zoom, flags, labelSize, imperial} = view;
+    const {climb, full, points, width, x, y, bottom, zoom} = view;
     const layer = svgEl('g', {'pointer-events': 'none'}, parent);
-    const size = labelSize * 1.15;
-    const range = Math.max(0.1, Math.min(5, Number(settings().steepRange) || 0.5));
-    const near = pos == null ? null : nextSection(sections, pos, range * (imperial ? metersPerMile : 1000));
-    const distance = d => d < 10 ? Math.ceil(imperial ? d * 3.28084 : d) + (imperial ? ' ft' : ' m') :
-        toText(formatDistance(d, imperial));
-    const occupied = [];
+    const textEl = ({text, fontSize, near}, attrs={}) => {
+        const el = svgEl('text', {class: 'ramp-label' + (near ? ' near' : ''), 'font-size': fontSize,
+                                  'text-anchor': 'middle', ...attrs}, layer);
+        el.textContent = text;
+        return el;
+    };
+    const measure = label => {
+        const el = textEl(label);
+        const width = el.getComputedTextLength();
+        el.remove();
+        return width;
+    };
+    const {next, labels} = layoutRampLabels(sections, pos, settings().steepRange,
+                                            {...view, elevation: d => elevationAt(profile, d)}, measure);
     for (const section of sections) {
-        const active = section === near && pos >= section.start;
-        // The ramp being warned about is amber; later ones are paler and thinner.
-        const weight = section === near ? 5 : 2.8;
-        const color = section === near ? '#ffcc70' : '#ffe6b0';
-        const edge = {class: 'ramp-edge' + (section === near ? ' near' : ''), stroke: color,
+        // The next ramp is amber; later ones are paler and thinner.
+        const weight = section === next ? 5 : 2.8;
+        const edge = {class: 'ramp-edge', stroke: section === next ? '#ffcc70' : '#ffe6b0',
                       'stroke-width': weight, fill: 'none', 'stroke-linecap': 'round'};
         if (zoom) {
             const sx = d => (d - full.start) / full.length * width;
@@ -670,76 +600,28 @@ function drawRamps(parent, sections, pos, view) {
         }
         const left = Math.max(section.start, climb.start);
         const right = Math.min(section.end, climb.end);
-        if (right > left) {
-            const ramp = points.filter(([d]) => d > left && d < right);
-            ramp.unshift([left, elevationAt(profile, left)]);
-            ramp.push([right, elevationAt(profile, right)]);
-            // Just above the profile line, with a dark outline so it stands out from the gradient
-            const lift = weight / 2 + 2;
-            const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - lift)).join(' ');
-            svgEl('polyline', {...edge, class: 'ramp-outline', stroke: '#14100a', 'stroke-width': weight + 3,
-                               points: line, 'stroke-linejoin': 'round'}, layer);
-            svgEl('polyline', {...edge, points: line, 'stroke-linejoin': 'round'}, layer);
-        } else if (section !== near) {
+        if (right <= left) {
             continue;
         }
-        const grade = toText(formatGrade(section.grade));
-        let text = grade + ' \u00b7 ' + distance(section.end - section.start);
-        if (active) {
-            text = grade + ' \u00b7 ' + distance(section.end - pos) + ' left';
-        } else if (section === near) {
-            text = 'In ' + distance(section.start - pos) + ' \u00b7 ' + text;
-        }
-        const span = x(right) - x(left);
-        if (section !== near && span < size * 4) {
-            continue;
-        }
-        // The countdown is the number to read at a glance: larger than the other labels
-        const fs = section === near ? size * 1.45 : size;
-        const label = svgEl('text', {class: 'ramp-label' + (section === near ? ' near' : ''),
-                                     'font-size': fs, 'text-anchor': 'middle'}, layer);
-        label.textContent = text;
-        let half = label.getComputedTextLength() / 2 + 3;
-        if (section === near && half * 2 > width) {
-            label.textContent = active ? distance(section.end - pos) + ' left' :
-                'In ' + distance(section.start - pos) + ' \u00b7 ' + grade;
-            half = label.getComputedTextLength() / 2 + 3;
-        }
-        const center = (x(active ? Math.max(left, pos) : left) + x(right)) / 2;
-        const cx = Math.max(half, Math.min(width - half, center));
-        const a = cx - half;
-        const b = cx + half;
-        if (b > width || (section !== near && span < half) ||
-            occupied.some(box => a < box.right && b > box.left)) {
-            label.remove();
-            continue;
-        }
-        // Stay above the terrain, rider arrow and any flags under the text.
-        let baseline = bottom;
-        for (const [d, e] of points) {
-            if (x(d) >= a - size && x(d) <= b + size) {
-                baseline = Math.min(baseline, y(e) - fs * 0.6 - 9);  // clear of the lifted edge
-            }
-        }
-        if (pos != null && x(pos) >= a - size && x(pos) <= b + size) {
-            baseline = Math.min(baseline, y(elevationAt(profile, pos)) - size * 0.8 - fs);
-        }
-        for (const flag of flags) {
-            if (x(flag.distance) >= a - 2 * size && x(flag.distance) <= b + 2 * size) {
-                baseline = Math.min(baseline, y(elevationAt(profile, flag.distance)) - size - fs);
-            }
-        }
-        label.setAttribute('x', cx);
-        label.setAttribute('y', Math.max(fs, baseline));
-        const y0 = Math.max(fs, baseline);
-        occupied.push({left: a, right: b, top: y0 - fs, bottom: y0 + fs * 0.25});
+        const ramp = points.filter(([d]) => d > left && d < right);
+        ramp.unshift([left, elevationAt(profile, left)]);
+        ramp.push([right, elevationAt(profile, right)]);
+        // Just above the profile line, with a dark outline so it stands out from the gradient
+        const lift = weight / 2 + 2;
+        const line = ramp.map(([d, e]) => x(d) + ',' + (y(e) - lift)).join(' ');
+        svgEl('polyline', {...edge, class: 'ramp-outline', stroke: '#14100a', 'stroke-width': weight + 3,
+                           points: line, 'stroke-linejoin': 'round'}, layer);
+        svgEl('polyline', {...edge, points: line, 'stroke-linejoin': 'round'}, layer);
     }
-    return occupied;
+    for (const label of labels) {
+        textEl(label, {x: label.x, y: label.y});
+    }
+    return labels.map(label => label.box);
 }
 
 // Corner labels (summit height, distance to the start) give way only to a ramp label they'd overlap.
-function hideIfCovered(label, anchorEnd, boxes) {
-    if (!label || !boxes.length || typeof label.getComputedTextLength !== 'function') {
+function isCovered(label, anchorEnd, boxes) {
+    if (!label || !boxes.length) {
         return false;
     }
     const lx = Number(label.getAttribute('x'));
@@ -748,7 +630,7 @@ function hideIfCovered(label, anchorEnd, boxes) {
     const len = label.getComputedTextLength();
     const left = anchorEnd ? lx - len : lx;
     const box = {left: left - 2, right: left + len + 2, top: ly - fs, bottom: ly + fs * 0.25};
-    return boxes.some(b => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top);
+    return boxes.some(b => boxesOverlap(box, b));
 }
 
 function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
@@ -788,7 +670,8 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
     const pad = Math.max(3, (maxE - minE) * 0.08);
     const flags = segmentFlags(climb);
     const flagH = labelSize * 1.6;
-    const top = labelSize * (sections.length ? 2.2 : 1.3) + (flags.length ? flagH * 0.9 : 0);
+    // Room for ramp labels on any climb with ramps, so passing the last one doesn't move the profile
+    const top = labelSize * (hasRamps(full) ? 2.2 : 1.3) + (flags.length ? flagH * 0.9 : 0);
     const bottom = height - 1 - stripH;
     const x = d => (d - climb.start) / climb.length * width;
     const y = e => bottom - (e - (minE - pad)) / ((maxE + pad) - (minE - pad)) * (bottom - top);
@@ -818,7 +701,7 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
                                {climb, full, points, width, x, y, bottom, zoom, flags, labelSize, imperial});
     }
     const summitLabel = terrain.querySelector('.summit-label');
-    summitLabel?.classList.toggle('hidden-by-ramps', hideIfCovered(summitLabel, true, rampLabels));
+    summitLabel?.classList.toggle('hidden-by-ramps', isCovered(summitLabel, true, rampLabels));
     if (s.showRiders && !positionUnknown && pos != null) {
         for (const r of ridersOnClimb(climb, pos)) {
             const dot = svgEl('circle', {class: `other-rider${r.marked ? ' marked' : ''}`, cx: x(r.distance),
@@ -851,7 +734,7 @@ function renderProfile(climb, pos, progress, positionUnknown, sections=[]) {
         t.textContent = positionUnknown ?
             `at ${toText(formatDistance(climb.start, imperial))}` :
             `▶ ${toText(formatDistance(progress.toStart, imperial))}`;
-        if (hideIfCovered(t, false, rampLabels)) {
+        if (isCovered(t, false, rampLabels)) {
             t.remove();
         }
     }
@@ -928,6 +811,7 @@ function drawHover() {
 // Every rider's latest road position (Sauce's 'states' feed, which only sends riders whose
 // state changed, so it's collected here), and the nearby list for names and Sauce's gaps.
 const riderStates = new Map();  // athleteId -> {state, time}
+const riderStateMaxAge = 10000;
 let nearby = {time: 0, byId: new Map()};
 let ridersSubscribed = false;
 
@@ -948,6 +832,12 @@ function onNearby(data) {
         }
     }
     nearby = {time: Date.now(), byId};
+    // Here rather than when drawing: there may be no climb to draw them on for a long time
+    for (const [id, {time}] of riderStates) {
+        if (nearby.time - time > riderStateMaxAge) {
+            riderStates.delete(id);  // left the area or stopped sending
+        }
+    }
 }
 
 // Only follow every rider's state while other riders are shown; stop (and forget them) when off.
@@ -993,8 +883,7 @@ function ridersOnClimb(climb, pos) {
         });
     };
     for (const [id, {state, time}] of riderStates) {
-        if (now - time > 10000) {
-            riderStates.delete(id);  // left the area or stopped sending
+        if (now - time > riderStateMaxAge) {
             continue;
         }
         if (id === session.athleteId || (lastState && state.courseId != null && state.courseId !== lastState.courseId)) {
@@ -1174,6 +1063,11 @@ function renderDebug(state, pos, positionUnknown) {
 // Detection creates new climb objects whenever the profile changes.
 const climbDetails = new WeakMap();
 
+// Whether the climb has steep ramps to show, passed or not
+function hasRamps(climb) {
+    return !!(settings().steepWarning && climbDetails.get(climb)?.sections?.length);
+}
+
 function renderLookahead(el, climb, pos, imperial) {
     const s = settings();
     const grades = el.querySelector('.sustained');
@@ -1229,6 +1123,7 @@ function render() {
     let pos = null;
     let progress = null;
     let positionUnknown = false;
+    let noneLeft = false;  // the message says there are no climbs left
     renderPos = null;
     if (!state) {
         message = 'Waiting for rider data...';
@@ -1262,6 +1157,7 @@ function render() {
                     climb = null;
                 }
             } else {
+                noneLeft = true;
                 message = course.portal && !course.portalClimb ?
                     'Climb Portal: the climb shows when you reach it' :
                     course.routeMissing ? 'Route not in Sauce yet: no climbs ahead on this road' :
@@ -1313,7 +1209,7 @@ function render() {
     content.classList.toggle('hide-idle', hideIdle);
     content.classList.toggle('keep-remaining', hideIdle && !!s.keepRemaining);
     renderRemaining(content.querySelector('.route-remaining'), renderPos, s.remainingScope, imperial,
-                    !!idleEl.textContent && !hideIdle);
+                    noneLeft && !!idleEl.textContent && !hideIdle);
     // Later climbs, all of them: the setting is how many rows show, and the list scrolls for the
     // rest. While the summary covers the climb view, the next climb is listed too.
     const upcoming = [];
@@ -1371,6 +1267,12 @@ function render() {
 
 // ---------- Climb summary ----------
 
+// The last few metres of the course may never be reported (the ride or route ends there), so a
+// climb that ends with it counts as finished this close to the top.
+function finishWithin(climb) {
+    return profile.end - climb.end < 1 ? 20 : 0;
+}
+
 function trackEffort(state, pos, positionUnknown) {
     if (!state || !Number.isFinite(pos) || positionUnknown || !climbs.length) {
         return;
@@ -1385,13 +1287,20 @@ function trackEffort(state, pos, positionUnknown) {
         const stillThere = climbs.some(c => Math.abs(c.start - effort.climb.start) < 1);
         const jumped = effort.last && Math.abs(pos - effort.last.pos) > 2000;
         if (!stillThere || jumped || pos < effort.climb.start - 1500) {
-            effort = null;  // route changed, climbs re-detected, teleport or turned back
+            effort = finished = null;  // route changed, climbs re-detected, teleport or turned back
         }
     }
     if (effort) {
-        if (effort.add(sample)) {
-            finishEffort(effort);
-            effort = null;
+        if (finished) {
+            // Counted as finished just before the top: keep its stats up until there
+            if (pos >= effort.climb.end) {
+                effort = finished = null;
+            }
+        } else if (effort.add(sample)) {
+            finished = finishEffort(effort);
+            if (!finished || pos >= effort.climb.end) {
+                effort = finished = null;
+            }
         } else if (pos > effort.climb.end) {
             effort = null;
         }
@@ -1402,7 +1311,7 @@ function trackEffort(state, pos, positionUnknown) {
     // Start following the climb being ridden, or the next one within 1 km
     const next = climbs.find(c => pos >= c.start - 1000 && pos < c.end);
     if (next) {
-        effort = new ClimbEffort(next);
+        effort = new ClimbEffort(next, finishWithin(next));
         effort.add(sample);
     }
 }
@@ -1413,22 +1322,24 @@ function trackEffort(state, pos, positionUnknown) {
 // one, else by its start and end elevation; and by length either way.
 const history = new ClimbHistory(sameClimb);
 
+// Returns the attempt's final stats, or null.
 function finishEffort(e) {
     const s = settings();
     const top = ascentAt(profile, e.climb.end);
     const stats = e.summary(pos => Math.max(0, top - ascentAt(profile, pos)));
     if (!stats) {
-        return;
+        return null;
     }
     const key = climbKey(course, e.climb);
     Object.assign(stats, history.final(key, stats));
     history.add(key, stats, e.trace);
     if (s.climbSummary === false || e.coverage() < 0.5) {
-        return;
+        return stats;
     }
     const seconds = Math.min(60, Math.max(3, Number(s.summarySeconds) || 12));
     summary = {stats, until: Date.now() + seconds * 1000};
     setTimeout(render, seconds * 1000 + 50);
+    return stats;
 }
 
 function setSummaryStat(el, i, label, f, color='') {
@@ -1477,31 +1388,6 @@ function deltaColor(seconds) {
 
 const SUMMARY_STATS = ['time', 'avgPower', 'wkg', 'vam', 'avgHR', 'maxHR', 'avgSpeed', 'avgCadence'];
 
-// The stats offered in settings. 'eta' only makes sense while climbing, so not in the summary.
-const STAT_OPTIONS = [
-    ['time', 'Time'], ['avgPower', 'Avg power'], ['wkg', 'Avg W/kg'], ['avgHR', 'Avg HR'],
-    ['maxHR', 'Max HR'], ['vam', 'VAM'], ['avgSpeed', 'Avg speed'], ['avgCadence', 'Cadence'],
-    ['np', 'NP (Normalized Power)'], ['maxPower', 'Max power'], ['kj', 'Energy (kJ)'],
-    ['distance', 'Distance'], ['ascent', 'Climbed'], ['eta', 'Est. time to top (live only)'],
-    ['vsLast', 'Time vs last time up this climb'], ['vsBest', 'Time vs best time up this climb'],
-    ['vsLastPower', 'Avg power vs last time (summary only)'],
-];
-const LIVE_ONLY = new Set(['eta']);
-const SUMMARY_ONLY = new Set(['vsLastPower']);
-
-function fillStatSelects() {
-    for (const select of document.querySelectorAll('select[data-stat-list]')) {
-        const live = select.dataset.statList === 'live';
-        const options = [['off', 'Off'], ...STAT_OPTIONS.filter(([key]) => live ? !SUMMARY_ONLY.has(key) : !LIVE_ONLY.has(key))];
-        select.replaceChildren(...options.map(([value, label]) => {
-            const o = document.createElement('option');
-            o.value = value;
-            o.textContent = label;
-            return o;
-        }));
-    }
-}
-
 function renderSummary(el, x) {
     const imperial = isImperial();
     const c = x.climb;
@@ -1521,9 +1407,11 @@ function renderLiveStats(climbEl, climb, progress, previewing) {
     const row = climbEl.querySelector('.live-stats');
     const tracking = effort && climb && Math.abs(effort.climb.start - climb.start) < 1;
     const x = s.liveStats && !previewing && progress?.state === 'climbing' && tracking ?
-        effort.live((a, b) => ascentAt(profile, b) - ascentAt(profile, a)) : null;
+        finished ? {...finished} : effort.live((a, b) => ascentAt(profile, b) - ascentAt(profile, a)) : null;
     if (x) {
         x.eta = estimateTimeLeft(x, progress.remaining, progress.remainingGrade);
+    }
+    if (x && !finished) {
         // Against earlier laps at the same point, when this attempt started at the bottom too
         Object.assign(x, x.partial ? {vsLast: null, vsBest: null} :
             history.live(climbKey(course, climb), x.distance, x.time));
@@ -1613,60 +1501,4 @@ export async function main() {
     common.subscribe('athlete/watching', onWatching);
     updateNearbySubscription();
     render();
-}
-
-
-// ---------- Settings page ----------
-
-export async function settingsMain() {
-    common.initInteractionListeners();
-    fillStatSelects();
-    await common.initSettingsForm('form#options')();
-    // Keep all distance labels in the selected units.
-    const units = document.querySelector('select[name="units"]');
-    const zoomUnits = () => {
-        let sauceImperial = common.settingsStore.get('/imperialUnits');
-        if (sauceImperial == null) {
-            sauceImperial = common.imperialUnits;
-        }
-        const unit = resolveImperial(units?.value || 'auto', sauceImperial) ? 'mi' : 'km';
-        for (const el of document.querySelectorAll('[data-distance-unit]')) {
-            el.textContent = '(' + unit + ')';
-        }
-        for (const o of document.querySelectorAll('select[name="zoomProfile"] option:not([value="off"])')) {
-            o.textContent = `Next ${o.value} ${unit}`;
-        }
-    };
-    zoomUnits();
-    units?.addEventListener('change', zoomUnits);
-    const select = document.querySelector('select[name="colorScheme"]');
-    const preview = document.querySelector('.scheme-preview');
-    if (select && preview) {
-        renderSchemePreview(preview, select.value);
-        select.addEventListener('change', () => renderSchemePreview(preview, select.value));
-    }
-}
-
-// A strip of the color scheme from -10% to 20%, with grade marks, under the scheme picker.
-function renderSchemePreview(el, scheme) {
-    const min = -0.10;
-    const max = 0.20;
-    const stops = [];
-    for (let g = min; g <= max + 1e-9; g += 0.0025) {
-        stops.push(`${gradeColor(g, scheme)} ${((g - min) / (max - min) * 100).toFixed(2)}%`);
-    }
-    el.textContent = '';
-    const strip = document.createElement('div');
-    strip.className = 'strip';
-    strip.style.background = `linear-gradient(to right, ${stops.join(', ')})`;
-    el.appendChild(strip);
-    const ticks = document.createElement('div');
-    ticks.className = 'ticks';
-    for (const g of [-0.10, -0.05, 0, 0.05, 0.10, 0.15, 0.20]) {
-        const t = document.createElement('span');
-        t.style.left = `${(g - min) / (max - min) * 100}%`;
-        t.textContent = `${Math.round(g * 100)}%`;
-        ticks.appendChild(t);
-    }
-    el.appendChild(ticks);
 }

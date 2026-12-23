@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildProfile, detectClimbs, riderProgress, climbChunks, currentOrNextClimb,
+import {buildProfile, detectClimbs, gradeAt, elevationAt, ascentAt, riderProgress, climbChunks, currentOrNextClimb,
         autoChunkLength, portalClimbStart, portalClimbEnd, climbsFromStart, detectClimbsSplit, DETECTION_SCORES} from '../pages/src/climbs.mjs';
 import {gradeColor, gradeTextColor, SCHEMES, contrastRatio, parseRgb} from '../pages/src/colors.mjs';
 import {routeKey, fallbackClimbName, climbNameByShape, climbNameFromKom} from '../pages/src/names.mjs';
@@ -712,4 +712,49 @@ test('climbs on part of an official KOM the route doesn\'t list are named after 
     assert.equal(climbNameFromKom(6, slice(45, 150).map(x => x + 10), profiles), null);
     // The bundled table: the Epic KOM Reverse is in it
     assert.ok(komProfiles.some(([course, name]) => course === 6 && name === 'Epic KOM Reverse'));
+});
+
+test('a steady slope keeps its grade up to both ends of the road', () => {
+    const {distances, elevations} = makeProfile([[2010, 0.1]]);
+    const p = buildProfile(distances, elevations);
+    for (const d of [0, 10, 20, 1000, 1990, 2005, 2010]) {
+        near(gradeAt(p, d), 0.1, 1e-9, `grade at ${d} m`);
+        near(gradeAt(p, d, 126), 0.1, 1e-9, `grade over 126 m at ${d} m`);
+    }
+});
+
+test('a climb to the end of the road or the finish line ends there, not at the last whole step', () => {
+    const {distances, elevations} = makeProfile([[1500, 0.06]]);
+    distances.push(1519);
+    elevations.push(elevations.at(-1) + 1.9);
+    const p = buildProfile(distances, elevations);
+    const [climb] = detectClimbs(p);
+    near(climb.end, 1519, 1e-6, 'end');
+    near(climb.length, 1519, 1e-6, 'length');
+    near(climb.endElevation, elevations.at(-1), 1e-6, 'top');
+    near(climb.ascent, elevations.at(-1) - elevations[0], 1e-6, 'ascent');
+    near(elevationAt(p, 1519), elevations.at(-1), 1e-6, 'profile top');
+    near(ascentAt(p, 1519), climb.ascent, 1e-6, 'profile ascent');
+    // The finish line of an event, partway up
+    near(detectClimbsSplit(distances, elevations, 1013)[0].end, 1013, 1e-6, 'finish');
+    // A flat last few metres isn't part of the climb
+    const flat = buildProfile([...distances.slice(0, -1), 1519], [...elevations.slice(0, -1), elevations.at(-2)]);
+    assert.ok(detectClimbs(flat)[0].end <= 1500);
+});
+
+test('a climb at the end of the course finishes without a sample past its top', () => {
+    const climb = {start: 0, end: 1000, length: 1000, ascent: 60};
+    const ride = finishWithin => {
+        const e = new ClimbEffort(climb, finishWithin);
+        for (let t = 0; t <= 197; t++) {
+            if (e.add({t, pos: t * 5, power: 200})) {
+                return e.summary();
+            }
+        }
+        return null;
+    };
+    assert.equal(ride(0), null);
+    const stats = ride(20);
+    near(stats.time, 200, 1e-6, 'time to the top');
+    near(stats.distance, 1000, 1e-6, 'distance');
 });

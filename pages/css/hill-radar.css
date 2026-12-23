@@ -288,8 +288,9 @@ html:not(.settings-page) body {
     display: none;
 }
 
+/* Not display: none, which would make its text measure 0 and look clear of the ramp labels */
 .profile .hidden-by-ramps {
-    display: none;
+    visibility: hidden;
 }
 
 .profile .ramp-label {

@@ -14,10 +14,16 @@
 - Climb Portal comparisons now require the same road, direction and difficulty.
 - Starting more than 15 m into a climb counts as a partial effort and no longer sets a best time.
 - Starting a new ride clears the previous ride's comparisons.
+- A climb to an event's finish line counts to the line itself. It used to end up to 20 m before it.
+- Grades and colors are right at the very start and end of a road, such as the bottom of a Climb Portal climb. They used to show too low there.
 
 ### Route tracking
 - Switching riders or worlds clears the remembered route.
 - If you change routes while one is loading, the earlier route can no longer replace the current one.
+- Timed events no longer show a finish after the first lap. They show the current lap, like a free ride.
+- If Sauce doesn't know an event yet when you join, Hill Radar looks it up again every 30 seconds instead of leaving out the finish for the whole lap.
+- On a route Sauce doesn't have yet, live stats no longer reset every 10 minutes.
+- If planning the next lap fails, the climbs you're riding stay up.
 
 ### Climb names
 - The 2 km climb up to the Leith Hill segment in London is named "Leith Hill Approach" (Greatest London Loop, Triple Loops, Surrey Hills, Leith Hill After Party).

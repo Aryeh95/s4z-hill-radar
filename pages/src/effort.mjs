@@ -8,8 +8,10 @@ const traceStep = 10;  // m between points of the time-by-distance trace
 
 
 export class ClimbEffort {
-    constructor(climb) {
+    /** finishWithin: m before the top that count as finished, with the time left estimated. */
+    constructor(climb, finishWithin=0) {
         this.climb = climb;
+        this.finishWithin = finishWithin;
         this.startPos = null;     // where tracking started (climb start, or later if joined mid-climb)
         this.startTime = null;
         this.endTime = null;
@@ -80,6 +82,10 @@ export class ClimbEffort {
             const frac = pos > prev.pos ? Math.min(1, (c.end - prev.pos) / (pos - prev.pos)) : 1;
             dt *= Math.max(0, frac);
             this.endTime = prev.t + dt;
+            done = true;
+        } else if (pos >= c.end - this.finishWithin && pos > prev.pos) {
+            // Close enough: carry on to the top at the speed of this interval
+            this.endTime = t + (c.end - pos) * dt / (pos - prev.pos);
             done = true;
         }
         this._accumulate(sample, dt);

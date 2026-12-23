@@ -39,7 +39,7 @@ test('route memory expires and cannot follow a rider switch, world change or rid
 });
 
 // Exercise the actual watching subscription with a minimal Sauce and DOM stand-in.
-test('watching updates handle stale loads, free ride stats and optional route displays', async () => {
+test('watching updates handle stale loads, free ride stats and optional route displays', async t => {
     const elements = new Map();
     let panelWidth = 320;
     const ramps = [];
@@ -61,6 +61,7 @@ test('watching updates handle stale loads, free ride stats and optional route di
                 querySelector: child => element(child === '.num' ? selector + child : child), querySelectorAll: () => [], addEventListener() {},
                 replaceChildren() {}, append() {}, appendChild() {}, remove() {}, setAttribute() {},
                 getBoundingClientRect: () => ({width: panelWidth, height: 120}),
+                getAttribute: () => '0', getComputedTextLength: () => 0,
             });
         }
         return elements.get(selector);
@@ -91,6 +92,8 @@ test('watching updates handle stale loads, free ride stats and optional route di
         curvePath: {roadPercentToOffset: p => p}});
     let subscription;
     let settings;
+    let subgroup = null;
+    let failRoutes = false;
     globalThis.sauce = {
         settingsStore: {
             setDefault(s) { settings = {...s, showDebug: true, liveStats: true, liveStat8: 'vsLast', climbSummary: false}; },
@@ -98,17 +101,19 @@ test('watching updates handle stale loads, free ride stats and optional route di
         },
         initInteractionListeners() {},
         subscribe(name, cb) { if (name === 'athlete/watching') subscription = cb; },
-        getRoute: id => id === 45 ? {distances: [0, 500, 1000], elevations: [0, 2, 4]} : id === 44 ?
+        getRoute: id => failRoutes ? Promise.reject(new Error('no answer')) : id === 47 ? undefined : id === 46 ?
+            {distances: [0, 1000, 2000, 5000], elevations: [0, 0, 60, 0], supportedLaps: true} : id === 45 ? {distances: [0, 500, 1000], elevations: [0, 2, 4]} : id === 44 ?
             {distances: [0, 1000, 1100, 1300, 1900, 2100, 2200], elevations: [0, 0, 5, 25, 55, 75, 80]} :
             id === 43 ?
             {distances: [0, 100, 300, 900, 1100, 1200], elevations: [0, 5, 25, 55, 75, 80]} :
             ({distances: [0, 400, 600, 1000], elevations: [0, 20, 40, 60]}),
         getRoad: (_, id) => id === 1 ? pending.promise : road(id),
+        getEventSubgroup: () => subgroup,
     };
     const hooks = registerHooks({
         resolve(name, context, next) {
             return name === '/pages/src/common.mjs' ?
-                {shortCircuit: true, url: 'data:text/javascript,export const {settingsStore,initInteractionListeners,subscribe,getRoute,getRoad}=globalThis.sauce'} :
+                {shortCircuit: true, url: 'data:text/javascript,export const {settingsStore,initInteractionListeners,subscribe,getRoute,getRoad,getEventSubgroup}=globalThis.sauce'} :
                 next(name, context);
         },
     });
@@ -204,8 +209,8 @@ test('watching updates handle stale loads, free ride stats and optional route di
     assert.equal(labels.length, 1);  // keep the countdown and both edges in a narrow panel
     assert.match(near().textContent, /In 50/);
     panelWidth = 320;
-    assert.deepEqual(await rampStyles(300), [2.8]);
-    assert.ok(!near());  // next ramp still 600 m away
+    assert.deepEqual(await rampStyles(300), [5]);  // the next ramp is amber from any distance...
+    assert.ok(!near());  // ...but still 600 m away, so no countdown
     assert.deepEqual(await rampStyles(400), [5]);
     assert.ok(near());
     assert.deepEqual(await rampStyles(1100), []);
@@ -224,4 +229,65 @@ test('watching updates handle stale loads, free ride stats and optional route di
     assert.match(near().textContent, /200.*left/);
     settings.steepWarning = false;
     assert.deepEqual(await rampStyles(0), []);
+
+    // Events. Sauce may not know one yet: no finish at first, then looked up again.
+    const now = Date.now;
+    let later = 0;
+    t.mock.method(Date, 'now', () => now() + later);
+    t.mock.method(console, 'error', () => {});
+    const remaining = () => element('.route-remaining').textContent;
+    const event = (eventSubgroupId, routeDistance, laps = 0) => watch({athleteId: 7, state: {
+        courseId: 1, routeId: 46, eventSubgroupId, routeDistance, routeEnd: 5000, laps, worldTime: 900000 + routeDistance,
+    }});
+    Object.assign(settings, {remainingScope: 'finish', approachDistance: 0});
+    await event(1, 500);
+    assert.match(remaining(), /^Lap left · 4.50\s*km/);
+    subgroup = {routeId: 46, laps: 3};
+    await event(1, 510);
+    assert.match(remaining(), /^Lap left/);
+    later = 31000;
+    await event(1, 520);
+    assert.match(remaining(), /^To finish · 14.5\s*km.*3 climbs$/);
+
+    // A later lap that can't be planned keeps the course there is.
+    failRoutes = true;
+    await event(1, 600, 1);
+    assert.match(remaining(), /^To finish · 9.40\s*km/);
+    failRoutes = false;
+
+    // The next climb is on the next lap, past the approach distance: the message doesn't say none are left.
+    Object.assign(settings, {remainingScope: 'lap', approachDistance: 1});
+    later = 60000;
+    await event(1, 2500, 1);
+    assert.match(element('.idle').textContent, /^Next climb in 3.50\s*km/);
+    assert.match(remaining(), /^Lap left.* · no climbs left$/);
+    Object.assign(settings, {remainingScope: 'finish', approachDistance: 0});
+
+    // Timed events have no finish line, however many laps are ridden.
+    subgroup = {routeId: 46, laps: 0, distanceInMeters: 0, durationInSeconds: 3600};
+    await event(2, 500);
+    assert.match(remaining(), /^Lap left · 4.50\s*km.*1 climb$/);
+
+    // Live stats stay up to the top of a climb that ends with the route, though it already counts
+    // as finished a few metres before (the last ones may never be reported).
+    subgroup = null;
+    const toTheEnd = routeDistance => watch({athleteId: 8, state: {
+        courseId: 1, routeId: 42, routeDistance, routeEnd: 1000, distance: routeDistance, worldTime: 3e6 + routeDistance * 200,
+    }});
+    for (let d = 0; d < 1000; d += 5) {
+        await toTheEnd(d);
+        assert.equal(element('.live-stats').hidden, false, `live stats at ${d} m`);
+    }
+    assert.equal(element('.stat[data-lstat="0"].num').textContent, '3:20');  // the whole 1 km at 5 m/s
+    await toTheEnd(1000);
+    assert.equal(element('.live-stats').hidden, true);
+
+    // A route Sauce doesn't have shows the road, and stays there.
+    const missing = roadTime => watch({athleteId: 7, state: {courseId: 1, routeId: 47, roadId: 5, roadTime, worldTime: 2e6 + roadTime}});
+    await missing(5100);
+    await missing(5200);
+    assert.match(element('.debug').textContent, /course road:1:5:false/);
+    later += 3600000;
+    await missing(5300);
+    assert.match(element('.debug').textContent, /course road:1:5:false/);
 });

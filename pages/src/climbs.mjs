@@ -62,7 +62,7 @@ export function buildProfile(distances, elevations, {step=DEFAULTS.step,
     const start = distances[0];
     const end = distances[distances.length - 1];
     const n = Math.max(2, Math.floor((end - start) / step) + 1);
-    const raw = new Float64Array(n);
+    const grid = new Float64Array(n);
     let j = 0;
     for (let i = 0; i < n; i++) {
         const x = start + i * step;
@@ -73,13 +73,13 @@ export function buildProfile(distances, elevations, {step=DEFAULTS.step,
         const d1 = distances[j + 1];
         let t = d1 > d0 ? (x - d0) / (d1 - d0) : 0;
         t = Math.min(1, Math.max(0, t));
-        raw[i] = elevations[j] + (elevations[j + 1] - elevations[j]) * t;
+        grid[i] = elevations[j] + (elevations[j + 1] - elevations[j]) * t;
     }
     // Centered moving average (shrinking window at the edges)
     const half = Math.max(0, Math.round(smoothDistance / step / 2));
     const prefix = new Float64Array(n + 1);
     for (let i = 0; i < n; i++) {
-        prefix[i + 1] = prefix[i] + raw[i];
+        prefix[i + 1] = prefix[i] + grid[i];
     }
     const e = new Float64Array(n);
     for (let i = 0; i < n; i++) {
@@ -89,19 +89,31 @@ export function buildProfile(distances, elevations, {step=DEFAULTS.step,
     }
     // Light smoothing for coloring; climbing (asc) is summed from the unsmoothed data.
     const colorHalf = Math.max(0, Math.round(colorSmoothDistance / step / 2));
-    const fine = new Float64Array(n);
-    const asc = new Float64Array(n);
+    // One more point for what's left of the profile after the last whole step, if any
+    const tail = end - (start + (n - 1) * step);
+    const points = tail > 1e-6 ? n + 1 : n;
+    const fine = new Float64Array(points);
+    const asc = new Float64Array(points);
     for (let i = 0; i < n; i++) {
-        const lo = Math.max(0, i - colorHalf);
-        const hi = Math.min(n - 1, i + colorHalf);
-        fine[i] = (prefix[hi + 1] - prefix[lo]) / (hi - lo + 1);
+        // Shrinks evenly on both sides at the ends, so a steady slope keeps its grade there
+        const h = Math.min(colorHalf, i, n - 1 - i);
+        fine[i] = (prefix[i + h + 1] - prefix[i - h]) / (2 * h + 1);
         if (i) {
-            asc[i] = asc[i - 1] + Math.max(0, raw[i] - raw[i - 1]);
+            asc[i] = asc[i - 1] + Math.max(0, grid[i] - grid[i - 1]);
         }
+    }
+    let raw = grid;
+    if (points > n) {
+        const top = elevations[elevations.length - 1];
+        raw = new Float64Array(points);
+        raw.set(grid);
+        raw[n] = fine[n] = top;
+        asc[n] = asc[n - 1] + Math.max(0, top - grid[n - 1]);
     }
     // e: smoothed, for detecting climbs. raw: unsmoothed, for every number shown
     // (gain, grades, climbing left) so they match the game. fine: lightly smoothed,
-    // for coloring. asc: cumulative climbing from raw.
+    // for coloring. asc: cumulative climbing from raw. All are every `step` m; raw, fine and asc
+    // also have the end of the profile when that's less than a step past the last point.
     return {start, end, step, e, raw, fine, asc, length: end - start};
 }
 
@@ -111,11 +123,16 @@ function interp(arr, profile, distance) {
     if (f <= 0) {
         return arr[0];
     }
-    if (f >= arr.length - 1) {
+    const last = profile.e.length - 1;  // the last whole step
+    if (f < last) {
+        const i = Math.floor(f);
+        return arr[i] + (arr[i + 1] - arr[i]) * (f - i);
+    }
+    if (arr.length - 1 === last || distance >= profile.end) {
         return arr[arr.length - 1];
     }
-    const i = Math.floor(f);
-    return arr[i] + (arr[i + 1] - arr[i]) * (f - i);
+    const from = profile.start + last * profile.step;
+    return arr[last] + (arr[last + 1] - arr[last]) * (distance - from) / (profile.end - from);
 }
 
 /**
@@ -170,7 +187,9 @@ export function ascentAt(profile, distance) {
 // Detailed grade around `distance` (lightly smoothed), for coloring the profile.
 export function gradeAt(profile, distance, window=40) {
     const h = window / 2;
-    return (interp(profile.fine, profile, distance + h) - interp(profile.fine, profile, distance - h)) / window;
+    const lo = Math.max(profile.start, distance - h);
+    const hi = Math.min(profile.end, distance + h);
+    return hi > lo ? (interp(profile.fine, profile, hi) - interp(profile.fine, profile, lo)) / (hi - lo) : 0;
 }
 
 
@@ -529,7 +548,28 @@ export function detectClimbs(profile, options={}) {
         // also meet the rules, so a listed climb never shows e.g. 2.9%.
         return c.avgGrade >= (c.segment ? segmentMinGrade(c.segment, o) : o.minGrade) && c.score >= o.minScore &&
             (c.segment || c.detectedLength >= o.minLength);
-    }).map((c, index) => ({...c, index}));
+    }).map((c, index) => ({...extendToEnd(profile, c, o), index}));
+}
+
+
+// Climbs are found in whole steps. One that reaches the last step goes on to the end of the profile
+// (e.g. an event's finish line) when the road keeps climbing, or its official segment ends there.
+function extendToEnd(profile, c, o) {
+    const {e, raw, asc, step} = profile;
+    const last = e.length - 1;
+    const from = profile.start + last * step;
+    if (raw.length === e.length || Math.abs(c.end - from) > 1e-6) {
+        return c;
+    }
+    const rise = raw[last + 1] - raw[last];
+    if (!(c.segment?.end > from + 1e-6 && rise >= 0) && rise / (profile.end - from) < o.trimGrade) {
+        return c;
+    }
+    const length = profile.end - c.start;
+    const gain = raw[last + 1] - c.startElevation;
+    const score = gain * 100;
+    return {...c, end: profile.end, length, gain, score, category: climbCategory(score), avgGrade: gain / length,
+            ascent: c.ascent + asc[last + 1] - asc[last], endElevation: raw[last + 1]};
 }
 
 

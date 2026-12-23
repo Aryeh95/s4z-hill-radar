@@ -2,6 +2,7 @@
 // Pure module (no Sauce imports).
 
 import {brianMudgeClimbs, extraClimbs, climbShapes} from './climb-names.mjs';
+import {decodeDeltas} from './delta.mjs';
 import {komProfiles, komStep} from './kom-profiles.mjs';
 
 /**
@@ -103,16 +104,6 @@ export function climbNameByShape(courseId, climb, shapes=climbShapes) {
 // piece of a long KOM isn't that KOM).
 const komMatch = {rms: 1, firstPoint: 6, part: 0.5, whole: 0.9, onKom: 0.7};
 
-function decodeProfile(s) {
-    const out = [];
-    let x = 0;
-    for (const v of s.split(',')) {
-        x += Number(v);
-        out.push(x / 10);
-    }
-    return out;
-}
-
 let komCache = null;
 
 /**
@@ -124,7 +115,7 @@ export function climbNameFromKom(courseId, elevations, profiles=komProfiles) {
         return null;
     }
     if (profiles === komProfiles) {
-        komCache ||= komProfiles.map(([course, name, e]) => [course, name, decodeProfile(e)]);
+        komCache ||= komProfiles.map(([course, name, e]) => [course, name, decodeDeltas(e)]);
     }
     const list = profiles === komProfiles ? komCache : profiles;
     const n = elevations.length;
