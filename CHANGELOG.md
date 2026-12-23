@@ -3,6 +3,7 @@
 ## 0.7.0 (2026-12-22)
 
 ### Looking ahead
+- Steep section warnings, steepest sustained grades and route remaining are all off by default. Turn them on in Settings > Looking ahead.
 - Steep ramps are outlined just above the profile: the next one in amber, later ones paler. Labels show grade and length, and a larger countdown shows the distance to and along the next ramp. Bottom grade labels remain independently configurable.
 - Settings are organized into seven collapsible groups with separate live and summit stat layouts.
 - Steep warnings adapt by default to one percentage point above the climb's average grade when that exceeds your minimum. Turn off Adaptive threshold to use a fixed grade.
