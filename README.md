@@ -10,7 +10,7 @@ A [Sauce for Zwift](https://www.sauce.llc/products/sauce4zwift/) mod that finds 
 - Current grade and the average grade of what is left
 - Before a climb: distance to the start, length, ascent and average grade
 - A list of the next climbs on the route
-- Official Zwift KOMs and well-known unofficial climbs are named; climbs are numbered across laps (e.g. **4/6 · lap 2** in an event, **#5 · lap 3** on a free ride)
+- Official Zwift KOMs and well-known unofficial climbs are named; climbs are numbered across laps (e.g. **4/6 · lap 2/3** in an event, **5/5 · lap 3** on a free ride)
 - A **Route climbs** list (title bar button) of every climb on the route; click any climb there or in the upcoming list to preview it
 - Hover the profile to see the gradient at any point
 - Optional **live climb stats** while climbing, and a **climb summary** at the top (time, power, NP, W/kg, VAM, heart rate and more; you choose which)
@@ -48,7 +48,7 @@ The **Climb detection** setting picks the smallest climbs shown:
 - **Medium and large climbs**: score 3,500 or more
 - **Only large climbs**: score 8,000 or more
 
-**Include gentle climbs** (off by default) lowers the minimum average grade for detected climbs from 3% to 1.5%, so long gentle drags show too (e.g. the 1.9% rise out of the desert before Titans Grove on Sand and Sequoias). It adds about 250 small climbs across all routes, so it is best combined with Medium or Only large if you want fewer.
+**Include gentle climbs** (off by default) lowers the minimum average grade for detected climbs from 3% to 1.5%, so long gentle drags show too (e.g. the 2.0% rise out of the desert before Titans Grove on Sand and Sequoias). It adds about 280 small climbs across all routes, so it is best combined with Medium or Only large if you want fewer.
 
 Climbs continue through dips and short descents, so a climb with a dip in the middle shows as one climb. Flat or gentle run-ups are trimmed off the ends, and each climb starts at its real bottom and ends at its real top.
 
@@ -70,18 +70,18 @@ Climbs without an official segment are found from the elevation profile. When on
 
 ## On the profile
 
-- **Gradient on hover:** hover the mouse over the climb profile to see the gradient at that point and how far ahead of you it is (while climbing) or how far into the climb.
+- **Gradient on hover:** hover the mouse over the climb profile to see the gradient at that point and how far ahead of or behind you it is (while climbing), or how far into the climb.
 - **Segment start/finish flags:** when a climb starts before or ends after its official segment (for example Jarvis KOM, whose climbing starts about 300 m before the timed segment), flags mark the segment's start (pennant) and finish (checkered). On by default; **Show segment start/finish** turns them off.
 - **Other riders:** with **Show other riders** on, riders on the climb appear as dots (marked and followed riders in yellow; hover a dot for the name and gap). They're placed from each rider's own road position, so riders further up the road show too.
 
 ## Climb stats
 
-- **Climb summary** (on by default): at the top of a climb, your stats for the climb show for a few seconds, marked "partial" if you joined partway up. The finished climb's profile stays under the summary (turn off **with the climb profile** for just the stats), and the next climbs stay listed below.
+- **Climb summary** (on by default): at the top of a climb, your stats for the climb show for a few seconds, marked "partial" if you joined partway up. There is no summary if you joined past halfway. The finished climb's profile stays under the summary (turn off **Include climb profile** for just the stats), and the next climbs stay listed below.
 - **Live climb stats** (off by default): while climbing, a second row under the climb numbers shows the climb so far.
 
 You choose the stats: eight slots for the summary and eight for the live row (in rows of up to four), each any of time, average power, NP (Normalized Power, after 30 s on the climb), max power, average W/kg, VAM, average and max heart rate, average speed, cadence, energy (kJ), distance and climbed, or off. The live row also offers **estimated time to the top**: your pace on the climb so far, adjusted for the grade left (slower if it gets steeper, faster if it eases). With slots off, the live stats shown share the row.
 
-**Climb comparisons:** the stats **time vs last time** and **time vs best time** (live: at the same point on the climb; summary: the whole climb) and **avg power vs last time** (summary) compare you with your earlier times up the same climb in this ride, green when you're ahead and red when behind. The same climb is recognised wherever it comes: on every lap, or when a route repeats it (e.g. the Montmartre KOM three times on Sacré Trois!), by its official segment or else its start and end elevation. Comparisons allow up to 15 m of missed distance at the start. Climb Portal attempts must match the road, direction and difficulty. History clears when you close Hill Radar, watch someone else or start a new ride (detected when ride distance drops by more than 100 m).
+**Climb comparisons:** the stats **time vs last time** and **time vs best time** (live: at the same point on the climb; summary: the whole climb) and **avg power vs last time** (summary) compare you with your earlier times up the same climb in this ride, green when you're ahead and red when behind. The same climb is recognised wherever it comes: on every lap, or when a route repeats it (e.g. the Montmartre KOM three times on Sacré Trois!), by its official segment or else its start and end elevation, and a similar length either way. Comparisons allow up to 15 m of missed distance at the start. Climb Portal attempts must match the road, direction and difficulty. History clears when you close Hill Radar, watch someone else or start a new ride (detected when ride distance drops by more than 100 m).
 
 ## Looking ahead
 
@@ -97,22 +97,40 @@ Turn on any of these displays independently in **Settings → Looking ahead**. A
 
 Expand any of the seven groups to edit its settings. **Live stats** and **Summit summary** have separate numbered slots in display order. Choose **Off** to skip a slot.
 
-- Climb detection: All / Medium and large / Only large
+**Climbs & units**
+- Units: Auto (follows Sauce), Metric or Imperial
+- Climb detection: All, Medium and large, or Only large climbs
 - Include gentle climbs (1.5%+ instead of 3%)
 - Show next climb within (km or mi; 0 = always)
-- Climb summary at the top: on/off, how long it shows (5–30 seconds) and its eight stats
-- Live climb stats while climbing: on/off and up to eight stats (each can be off)
-- Show other riders on the climb profile
-- Show segment start/finish flags
+- Upcoming climbs list: how many rows show (0 to 10). Every climb ahead is in the list; scroll it with the mouse wheel for the rest
 - Hide when no climb, with the option to keep route remaining showing
-- Upcoming climbs list: how many rows show (0 to 10); every climb ahead is in the list, scroll it with the mouse wheel for the rest
-- Units: Auto (follows Sauce), Metric or Imperial
-- Gradient color scheme: Classic, Sauce, Veloviewer (ish), CVD-BuRd, CVD-PRGn, CVD-Sunset, Barberfish, with a preview of the selected scheme
-- Color the grade number with the gradient colors
-- Gradient coloring: Smooth (high resolution, colored point by point) or Sections
-- Gradient color opacity, section length, grade labels, dim the completed part
+
+**Looking ahead**
+- Steep section warnings: on/off, minimum grade, adaptive threshold and warning distance
+- Steepest sustained grades
+- Route remaining: Off, To finish or This lap
+
+**Climb profile**
 - Zoom long climbs: Off, or the next 1, 2 or 5 km (or mi, matching your units) in detail while you're on a climb longer than a length you set (3 km or mi by default, and longer than the part zoomed in on), with the whole climb in a strip underneath
-- Font scaling, theme override, solid background, data background opacity
+- Grade labels along the bottom, and section length
+- Dim completed part
+- Show other riders
+- Show segment start/finish flags
+
+**Gradient colors**
+- Color scheme: Classic, Sauce, Veloviewer (ish), CVD-BuRd, CVD-PRGn, CVD-Sunset or Barberfish, with a preview of the selected scheme
+- Gradient coloring: Smooth (high resolution, colored point by point) or Sections
+- Gradient color opacity
+- Color the grade number with the gradient colors
+
+**Live stats**
+- Show live stats while climbing, and up to eight stats
+
+**Summit summary**
+- Show summit summary, how long it shows (5 to 30 seconds), whether it includes the climb profile, and up to eight stats
+
+**Window & diagnostics**
+- Font scaling, theme override, solid background and its color, data background opacity
 - Show position info: shows where Hill Radar thinks you are and the data it used (handy when reporting a problem)
 
 The window can be resized; everything scales with it.
@@ -129,7 +147,7 @@ The window can be resized; everything scales with it.
 
 ## Development
 
-To release: bump `version` in `manifest.json` and `package.json`, add a `## <version>` section to `CHANGELOG.md`, and push to `main`. The Release workflow then tags `v<version>`, builds the zip and publishes a GitHub release with it.
+To release: bump `version` in `manifest.json` and `package.json`, add a `## <version>` section to `CHANGELOG.md`, and push to `main`. The Release workflow then tags `v<version>`, builds the zip and publishes a GitHub release with it, using that section as the notes. It stops if there are still changes under `## Unreleased`: move them into the version's section first.
 
 `npm run zip` builds the release zip (`dist/hill-radar-<version>.zip`, a single `hill-radar/` folder with only the files Sauce needs), as used for the Sauce mod store.
 
@@ -140,6 +158,8 @@ npm test
 ```
 
 `node scripts/video-roads.mjs` regenerates `pages/src/video-roads.mjs` from Zwift's video route data, for when Zwift adds video routes.
+
+`node scripts/kom-profiles.mjs hill-radar-export.json` regenerates `pages/src/kom-profiles.mjs`, used to name climbs that ride part of a KOM, from a Sauce route export.
 
 ## Credits
 
