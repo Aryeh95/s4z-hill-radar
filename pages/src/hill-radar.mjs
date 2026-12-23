@@ -280,14 +280,15 @@ async function buildCourse(state, key, request) {
     return await buildRouteCourse(state, key, request);
 }
 
-let lastPosition = null;  // {pos, time}
+let lastPosition = null;  // {pos, time, base, distance}: distance is the rider's total ridden then
 let positionSource = null;
 
 
 function routePosition(state) {
     const recent = lastPosition && lastPosition.base === baseKey(course.key) &&
-        Date.now() - lastPosition.time < 30000 ? lastPosition.pos : null;
-    const {pos, source} = C.routePosition(course, state, recent);
+        Date.now() - lastPosition.time < 30000 ? lastPosition : null;
+    const ridden = recent ? Math.max(0, state.distance - recent.distance) || 0 : 0;
+    const {pos, source} = C.routePosition(course, state, recent ? recent.pos : null, ridden);
     positionSource = source;
     return pos;
 }
@@ -300,7 +301,7 @@ function coursePosition(state) {
     if (course.mode === 'route') {
         const pos = routePosition(state);
         if (pos != null && Number.isFinite(pos)) {
-            lastPosition = {pos, time: Date.now(), base: baseKey(course.key)};
+            lastPosition = {pos, time: Date.now(), base: baseKey(course.key), distance: state.distance};
             return pos;
         }
         return null;

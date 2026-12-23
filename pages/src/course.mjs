@@ -129,12 +129,53 @@ export function sectionDistance(section, state) {
 }
 
 
+const jumpBackMin = 500;      // m back in the lead-in before a position is checked against the last one
+const repeatTolerance = 200;  // m from where the rider should be by now, to still count as there
+
+/**
+ * Where the rider is on a lead-in road the route uses again, or null: the use of the road that's
+ * at `expected` (where they just were, plus what they've ridden since). A road's section can end
+ * a little before the game puts the rider on the next road; until then, that's `expected` itself.
+ */
+function repeatedLeadinPosition(course, state, expected) {
+    let best = null;
+    for (const section of course.sections) {
+        if (!section.leadin || section.roadId !== state.roadId || !section.reverse !== !state.reverse) {
+            continue;
+        }
+        const d = sectionDistance(section, state);
+        const past = expected - (section.blockOffsetDistance + section.distance);
+        const pos = d != null && Number.isFinite(d) ? section.blockOffsetDistance + d :
+            past >= 0 && past < repeatTolerance ? expected : null;
+        if (pos != null && Math.abs(pos - expected) < repeatTolerance &&
+            (best == null || Math.abs(pos - expected) < Math.abs(best - expected))) {
+            best = pos;
+        }
+    }
+    return best;
+}
+
 /**
  * The watched rider's distance along a route course: {pos, source}, pos null if unknown.
  * recent: where the rider was a moment ago on this course (or null), to choose between places
- * where the route uses the same road more than once.
+ * where the route uses the same road more than once. ridden: m ridden since then.
  */
-export function routePosition(course, state, recent=null) {
+export function routePosition(course, state, recent=null, ridden=0) {
+    const found = findRoutePosition(course, state, recent);
+    // Before the first checkpoint there's only the road to go on, and both Sauce and the match
+    // below take the first place the lead-in uses it. When the lead-in rides it again, that's a
+    // jump back (3.5 km on Better Lap Than Never), so stay on the later one.
+    if (recent != null && found.pos != null && found.pos < recent - jumpBackMin &&
+        !state.laps && !state.routeCheckpointIndex) {
+        const pos = repeatedLeadinPosition(course, state, recent + ridden);
+        if (pos != null) {
+            return {pos, source: 'road match (repeated lead-in road)'};
+        }
+    }
+    return found;
+}
+
+function findRoutePosition(course, state, recent) {
     const lapIdx = Math.min(state.laps || 0, course.laps.length - 1);
     const lap = course.laps[lapIdx];
     // 1. Sauce's own route distance

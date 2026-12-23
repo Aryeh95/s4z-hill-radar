@@ -26,6 +26,7 @@
 - If Sauce doesn't know an event yet when you join, Hill Radar looks it up again every 30 seconds instead of leaving out the finish for the whole lap.
 - On a route Sauce doesn't have yet, live stats no longer reset every 10 minutes.
 - If planning the next lap fails, the climbs you're riding stay up.
+- When a route's lead-in rides the same road twice, you stay on the second pass. On Better Lap Than Never, Sauce's position went back 3.5 km there, so the third climb (with Include gentle climbs on) showed as the second, then lost its comparison and summary partway up.
 
 ### Climb names
 - The 2 km climb up to the Leith Hill segment in London is named "Leith Hill Approach" (Greatest London Loop, Triple Loops, Surrey Hills, Leith Hill After Party).

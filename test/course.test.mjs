@@ -135,6 +135,53 @@ test('routePosition: with no checkpoint, the match nearest to where the rider ju
                      {pos: 3500, source: 'lap progress'});
 });
 
+// A lead-in that goes round road 3 (3 km) once and a third, then takes road 4 (1 km) to the lap on
+// road 8, like Better Lap Than Never.
+function loopLeadinCourse() {
+    const sections = [
+        section(3, 0, 1, 3000, 0, {leadin: true}),
+        section(3, 0, 0.3, 900, 3000, {leadin: true}),
+        section(4, 0, 1, 1000, 3900, {leadin: true}),
+        section(8, 0, 1, 5000, 0),
+    ];
+    const distances = Array.from({length: 991}, (_, i) => i * 10);
+    return routeCourse({
+        id: 1, supportedLaps: true, distances, elevations: distances.map(() => 0), segments: [], sections,
+        curvePath: {nodes: distances.map(d => ({index: d < 3000 ? 0 : d < 3900 ? 1 : d < 4900 ? 2 : 3}))},
+        manifest: [{}, {}, {}, {checkpoints: [1, 9]}],
+    }, {minLaps: 2});
+}
+
+test('routePosition: the second time round a lead-in road, not back to the first', () => {
+    const c = loopLeadinCourse();
+    // Sauce's distance for the first use of the road
+    const sauce = (roadId, p, routeDistance, extra) => at(roadId, p, {routeId: 1, routeDistance, routeEnd: 9900, ...extra});
+    const source = 'road match (repeated lead-in road)';
+    assert.deepEqual(round(routePosition(c, sauce(3, 0.1, 300), 3290, 10)), {pos: 3300, source});
+    // The same without Sauce's distance
+    assert.deepEqual(round(routePosition(c, at(3, 0.1), 3290, 10)), {pos: 3300, source});
+    // After a gap in the data, by the distance ridden since
+    assert.deepEqual(round(routePosition(c, sauce(3, 0.25, 750), 3100, 640)), {pos: 3750, source});
+    // Still on the road a little past where the route leaves it, then on the next road
+    assert.deepEqual(round(routePosition(c, sauce(3, 0.32, 960), 3950, 10)), {pos: 3960, source});
+    assert.deepEqual(routePosition(c, sauce(4, 0.1, 4000), 3990, 10), {pos: 4000, source: 'sauce'});
+});
+
+test('routePosition: real moves back are followed', () => {
+    const c = loopLeadinCourse();
+    const sauce = (roadId, p, routeDistance, extra) => at(roadId, p, {routeId: 1, routeDistance, routeEnd: 9900, ...extra});
+    // The first time round
+    assert.deepEqual(routePosition(c, sauce(3, 0.1, 300), 290, 10), {pos: 300, source: 'sauce'});
+    // Teleported back: to another part of the road, and from another road
+    assert.deepEqual(routePosition(c, sauce(3, 0.5, 1500), 3300, 10), {pos: 1500, source: 'sauce'});
+    assert.deepEqual(routePosition(c, sauce(3, 0.1, 300), 4700, 10), {pos: 300, source: 'sauce'});
+    // Small corrections, nothing to compare with, and once there are checkpoints or laps
+    assert.deepEqual(routePosition(c, sauce(3, 0.1, 3250), 3290, 10), {pos: 3250, source: 'sauce'});
+    assert.deepEqual(routePosition(c, sauce(3, 0.1, 300)), {pos: 300, source: 'sauce'});
+    assert.deepEqual(routePosition(c, sauce(3, 0.1, 300, {routeCheckpointIndex: 1}), 3290, 10), {pos: 300, source: 'sauce'});
+    assert.equal(routePosition(c, sauce(3, 0.1, 300, {laps: 1}), 13000, 10).source, 'sauce');
+});
+
 test('roadCoursePosition: along the road, in the riding direction only', () => {
     const c = {mode: 'road', reverse: false, distances: [0, 100, 200, 300],
                road: {id: 9, curvePath: {roadPercentToOffset: p => p * 3}}};
