@@ -19,15 +19,26 @@ A [Sauce for Zwift](https://www.sauce.llc/products/sauce4zwift/) mod that finds 
 
 ## Screenshots
 
-| Halfway up the Epic KOM, with live climb stats and other riders | Next climb at the start of The Uber Pretzel | Preview of a later climb |
+| Halfway up the Epic KOM, with live climb stats and other riders | Leith Hill: steep ramps ahead, steepest sustained grades and route remaining | Alpe du Zwift with Zoom long climbs: the next 2 km |
 | --- | --- | --- |
-| ![Hill Radar on the Epic KOM with live climb stats and other riders](docs/screenshots/climbing-live-stats.png) | ![Hill Radar showing the next climb](docs/screenshots/next-climb.png) | ![Hill Radar previewing Jungle CCW Climb](docs/screenshots/climb-preview.png) |
+| ![Hill Radar on the Epic KOM with live climb stats and other riders](docs/screenshots/climbing-live-stats.png) | ![Leith Hill with a countdown to the next steep ramp](docs/screenshots/steep-ramps.png) | ![Alpe du Zwift zoomed in, with the whole climb in a strip underneath](docs/screenshots/zoom-long-climb.png) |
+
+| Next climb at the start of The Uber Pretzel | Preview of a later climb | Route climbs: every climb on the route |
+| --- | --- | --- |
+| ![Hill Radar showing the next climb](docs/screenshots/next-climb.png) | ![Hill Radar previewing Jungle CCW Climb](docs/screenshots/climb-preview.png) | ![List of the climbs on The Uber Pretzel](docs/screenshots/route-climbs.png) |
 
 | Jarvis KOM: the timed segment starts at the flag | Barberfish colors, colored grade and the gradient under the mouse | Climb summary at the top |
 | --- | --- | --- |
-| ![Jarvis KOM with the segment start flag](docs/screenshots/segment-flags.png) | ![Epic KOM in the Barberfish colors with the hover readout](docs/screenshots/barberfish-hover.png) | ![Climb summary for Jarvis KOM](docs/screenshots/climb-summary.png) |
+| ![Jarvis KOM with the segment start flag](docs/screenshots/segment-flags.png) | ![Epic KOM in the Barberfish colors with the hover readout](docs/screenshots/barberfish-hover.png) | ![Climb summary for Jarvis KOM with the climb profile](docs/screenshots/climb-summary.png) |
 
-Shown with Sauce's Dark theme. Climbing the Epic KOM: distance to the top, climbing left (including the dip near the summit), current grade and the average of what is left, the climb so far in the live stats row, other riders on the climb (a marked rider in yellow) and the part already climbed dimmed. At the start of a route: the next climb and the ones after it. Clicking a climb in the list previews it; the ✕ goes back to live. Jarvis KOM's climbing starts about 300 m before the timed segment, so a flag marks where the segment starts. Hovering the profile shows the gradient at that point (here -7.6% in the dip near the top). At the top, the summary shows the stats you picked for the climb.
+Shown with Sauce's Dark theme, on real routes with a simulated rider.
+
+- **Climbing the Epic KOM:** distance to the top, climbing left (including the dip near the summit), current grade and the average of what is left, the climb so far in the live stats row, other riders on the climb (a marked rider in yellow) and the part already climbed dimmed.
+- **Leith Hill:** the next steep ramp is outlined in amber with a countdown to it, and later ramps are paler. The steepest 100 m, 500 m and 1 km show above the profile, and what's left of the lap below it.
+- **Alpe du Zwift:** the profile shows the next 2 km in detail. The strip underneath shows the whole climb and which part is zoomed in on.
+- **The Uber Pretzel:** the next climb and the ones after it. Clicking a climb in either list previews it; the ✕ goes back to live.
+- **Jarvis KOM:** the climbing starts about 300 m before the timed segment, so a flag marks where the segment starts. At the top, the summary shows the stats you picked, with the climb's profile under them.
+- **Hovering the profile** shows the gradient at that point and how far away it is (here -5.6% in the dip near the top, 3.63 km ahead).
 
 ## Climb detection
 
