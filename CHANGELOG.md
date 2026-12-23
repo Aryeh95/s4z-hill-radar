@@ -15,6 +15,7 @@
 - Starting more than 15 m into a climb counts as a partial effort and no longer sets a best time.
 - Starting a new ride clears the previous ride's comparisons.
 - A climb to an event's finish line counts to the line itself. It used to end up to 20 m before it.
+- A climb that ends where the route ends counts as finished within 20 m of the top, so its summary shows even if Zwift never reports the last few metres.
 - Grades and colors are right at the very start and end of a road, such as the bottom of a Climb Portal climb. They used to show too low there.
 
 ### Route tracking
