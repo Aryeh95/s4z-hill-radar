@@ -27,6 +27,7 @@
 - If Sauce doesn't know an event yet when you join, Hill Radar looks it up again every 30 seconds instead of leaving out the finish for the whole lap.
 - On a route Sauce doesn't have yet, live stats no longer reset every 10 minutes.
 - If planning the next lap fails, the climbs you're riding stay up.
+- In events with a set distance, the distance to the finish follows Zwift's own distance count. It was measured along the road, which drifts from Zwift's by about 0.3% (500 m in a 160 km ride).
 - When a route's lead-in rides the same road twice, you stay on the second pass. On Better Lap Than Never, Sauce's position went back 3.5 km there, so the third climb (with Include gentle climbs on) showed as the second, then lost its comparison and summary partway up.
 
 ### Climb names

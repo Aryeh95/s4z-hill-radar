@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assembleRoute, baseKey, sectionDistance, routePosition, roadCoursePosition, otherRiderPosition,
+import {assembleRoute, eventFinish, baseKey, sectionDistance, routePosition, roadCoursePosition, otherRiderPosition,
         segmentForClimb, segmentFlags, lapOf, shownClimbs, routeListClimbs, climbNumberText,
         isOpenEnded, afterFinish} from '../pages/src/course.mjs';
 
@@ -67,6 +67,15 @@ test('assembleRoute: events finish at their last lap or distance, and go on past
     const single = routeCourse(downtownRoute({supportedLaps: false}), {distance: 50000});
     assert.equal(single.laps.length, 1);
     assert.equal(single.finish, 7000);
+});
+
+test('eventFinish: a set distance ends on the distance Zwift counts, laps at the line', () => {
+    const c = routeCourse(downtownRoute(), {distance: 10000});
+    assert.equal(eventFinish(c, {eventDistance: 6000}, 6100), 10100);
+    assert.equal(eventFinish(c, {eventDistance: 0}, 0), 10000, 'not started');
+    assert.equal(eventFinish(c, {}, 6100), 10000, 'unknown');
+    assert.equal(eventFinish({...c, finish: 10100}, {eventDistance: 10200}, 10300), 10100, 'stays put once passed');
+    assert.equal(eventFinish(routeCourse(downtownRoute(), {eventLaps: 2}), {eventDistance: 6000}, 6100), 13000);
 });
 
 test('assembleRoute: named segments on every lap, lead-in-only ones once', () => {

@@ -344,7 +344,10 @@ function nameClimbs() {
     }
 }
 
+let detectedFinish = null;  // the event finish the climbs were found with
+
 function detect() {
+    detectedFinish = course?.finish ?? null;
     if (!course) {
         profile = null;
         climbs = [];
@@ -409,6 +412,7 @@ async function onWatching(ad) {
     }
     if (course && course.key === key) {
         learnRideStart(state);
+        updateFinish(state);
     }
     const recentlyFailed = failedBuild && failedBuild.key === key && Date.now() - failedBuild.time < 15000;
     const outdated = !course || course.key !== key || (course.retryAt != null && Date.now() >= course.retryAt);
@@ -427,6 +431,7 @@ async function onWatching(ad) {
             // (A course for another ride or route is already cleared above.)
             if (result) {
                 course = result;
+                course.finish = C.eventFinish(course, state, course.setDistance ? coursePosition(state) : null);
                 detect();
             }
         } catch(e) {
@@ -446,6 +451,21 @@ async function onWatching(ad) {
     }
 }
 
+
+// Keep a set-distance event's finish where Zwift will end it (see eventFinish). Climbs only depend
+// on it when one crosses it, so they're found again only once it has moved, and not mid-climb.
+const finishMoveMin = 50;  // m
+
+function updateFinish(state) {
+    if (!course.setDistance) {
+        return;
+    }
+    const pos = coursePosition(state);
+    course.finish = C.eventFinish(course, state, pos);
+    if (Math.abs(course.finish - detectedFinish) >= finishMoveMin && !climbs.some(c => pos >= c.start && pos <= c.end)) {
+        detect();
+    }
+}
 
 // At the start of a ride on a route (first lap, little ridden yet), note where the rider is: a
 // climb mostly behind that point is never ridden (see climbsFromStart). Decided once per route.

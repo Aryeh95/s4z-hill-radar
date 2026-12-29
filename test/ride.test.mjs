@@ -255,6 +255,21 @@ test('watching updates handle stale loads, free ride stats and optional route di
     assert.match(remaining(), /^To finish · 9.40\s*km/);
     failRoutes = false;
 
+    // A set distance finishes on Zwift's distance count, not the distance along the road
+    subgroup = {routeId: 46, laps: 0, distanceInMeters: 12000};
+    const setDistance = (routeDistance, laps, eventDistance) => watch({athleteId: 7, state: {
+        courseId: 1, routeId: 46, eventSubgroupId: 2, routeDistance, routeEnd: 5000, laps, eventDistance,
+        worldTime: 950000 + eventDistance,
+    }});
+    await setDistance(1000, 0, 1100);
+    assert.match(remaining(), /^To finish · 10.9\s*km/);
+    await setDistance(1000, 1, 5700);
+    assert.match(remaining(), /^To finish · 6.30\s*km/);
+    await setDistance(1900, 2, 11500);
+    assert.match(remaining(), /^To finish · 500\s*m/);
+    subgroup = {routeId: 46, laps: 3};
+    await event(1, 700, 1);
+
     // The next climb is on the next lap, past the approach distance: the message doesn't say none are left.
     Object.assign(settings, {remainingScope: 'lap', approachDistance: 1});
     later = 60000;

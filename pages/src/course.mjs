@@ -34,7 +34,9 @@ export function assembleRoute(route, {eventLaps=null, distance=null, minLaps=1, 
     const weld = route.lapWeldData;
     const weldLength = weld && weld.distances ? weld.distances[weld.distances.length - 1] : 0;
     const lapList = [{offset: 0, distance: distances[distances.length - 1], lapStart: preludeDist}];
-    for (let lap = 1; lap < laps && !(distance && distances[distances.length - 1] >= distance && lap >= minLaps); lap++) {
+    // Zwift's distance and the road's drift apart, so plan a little past a set distance
+    const planned = distance ? distance * 1.02 : null;
+    for (let lap = 1; lap < laps && !(distance && distances[distances.length - 1] >= planned && lap >= minLaps); lap++) {
         const offset = distances[distances.length - 1];
         if (weld && weld.distances) {
             for (let i = 0; i < weld.distances.length; i++) {
@@ -87,7 +89,7 @@ export function assembleRoute(route, {eventLaps=null, distance=null, minLaps=1, 
             }
         }
     }
-    return {distances, elevations, laps: lapList, finish, segments, sections, checkpoints,
+    return {distances, elevations, laps: lapList, finish, setDistance: distance || null, segments, sections, checkpoints,
             lapLength: lapDistances[lapDistances.length - 1]};
 }
 
@@ -364,6 +366,19 @@ export function lapOf(course, distance) {
  */
 export function isOpenEnded(course) {
     return !!(course && course.mode === 'route' && course.finish == null && course.laps?.length > 1);
+}
+
+/**
+ * Where an event with a set distance finishes on the course. Zwift ends it on its own distance count,
+ * which drifts from the distance along the road (about 0.3%, so 500 m in 160 km): the finish is as
+ * far ahead of the rider as Zwift says is left. Stays put once passed, and for events by laps.
+ */
+export function eventFinish(course, state, pos) {
+    if (!course?.setDistance || pos == null || afterFinish(course, pos) ||
+        !(state.eventDistance > 0 && state.eventDistance < 500000)) {
+        return course?.finish ?? null;
+    }
+    return Math.min(course.distances.at(-1), pos + course.setDistance - state.eventDistance);
 }
 
 /** Past the finish of an event (riding on after it ended). */
