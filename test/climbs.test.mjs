@@ -325,6 +325,21 @@ test('gentle official KOMs count at any grade if they meet the score, other gent
     assert.equal(detectClimbs(p4, {segments: [{name: 'Reverse KOM', start: 2000, end: 6000}]}).length, 0);
 });
 
+test('a climb over a KOM too small to be one itself goes on to the KOM line along a flat top', () => {
+    // Aqueduc KOM Reverse style: 820 m at 2.5%, the KOM from partway up to 140 m along the top
+    const find = parts => {
+        const x = makeProfile(parts);
+        return detectClimbs(buildProfile(x.distances, x.elevations), {minGrade: 0.015,
+            segments: [{name: 'Aqueduc KOM Reverse', start: 2560, end: 2960}]});
+    };
+    const flat = find([[2000, 0], [820, 0.025], [300, 0], [500, -0.04], [1000, 0]]);
+    assert.equal(flat.length, 1);
+    near(flat[0].end, 2960, 20, 'ends at the KOM line');
+    assert.equal(flat[0].segment.name, 'Aqueduc KOM Reverse');
+    // ...but not down the other side
+    near(find([[2000, 0], [820, 0.025], [500, -0.04], [1000, 0]])[0].end, 2820, 20, 'ends at the top');
+});
+
 test('gentle climbs are found only with a lower minimum grade', () => {
     // Desert drag: 1.8 km at 1.7% between flats
     const {distances, elevations} = makeProfile([[3000, 0], [1800, 0.017], [3000, 0]]);

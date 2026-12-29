@@ -422,7 +422,30 @@ function applySegments(ranges, segments, profile, o) {
             keepSeg ? keepSeg[2] : seg,
         ]);
     }
-    return ranges;
+    return ranges.map(r => extendToKom(r, segments, profile));
+}
+
+
+// A KOM too small to be a climb by itself still ends the climb it's part of: a climb that covers
+// most of one goes on to its finish line when the road there is flat or rising (e.g. Aqueduc KOM
+// Reverse, whose line is 140 m along the flat top).
+function extendToKom(range, segments, profile) {
+    const [a, b, segment] = range;
+    if (segment) {
+        return range;
+    }
+    const {raw, start, step} = profile;
+    for (const seg of segments) {
+        if (!seg.kom && !/\bKOM\b/i.test(seg.name || '')) {
+            continue;
+        }
+        const s = Math.max(0, Math.round((seg.start - start) / step));
+        const f = Math.min(raw.length - 1, Math.round((seg.end - start) / step));
+        if (f > b && (b - Math.max(a, s)) >= (f - s) / 2 && raw[f] >= raw[b] - 1) {
+            return [a, f, seg];
+        }
+    }
+    return range;
 }
 
 

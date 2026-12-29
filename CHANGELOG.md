@@ -17,6 +17,7 @@
 - Starting a new ride clears the previous ride's comparisons.
 - A climb to an event's finish line counts to the line itself. It used to end up to 20 m before it.
 - A climb that ends where the route ends counts as finished within 20 m of the top, so its summary shows even if Zwift never reports the last few metres.
+- With Include gentle climbs on, Aqueduc KOM and Aqueduc KOM Reverse in France go on to the KOM line, along the flat top. They used to end about 150 m before it.
 - Grades and colors are right at the very start and end of a road, such as the bottom of a Climb Portal climb. They used to show too low there.
 
 ### Route tracking
