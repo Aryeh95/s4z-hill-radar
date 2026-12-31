@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 (2026-12-22)
+## 0.7.0 (2026-12-31)
 
 ### Looking ahead
 - Steep section warnings, steepest sustained grades and route remaining are all off by default. Turn them on in Settings > Looking ahead.
