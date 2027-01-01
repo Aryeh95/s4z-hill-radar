@@ -13,6 +13,7 @@ import {sustainedGrades, steepThreshold, steepSections, routeRemaining} from './
 import {layoutRampLabels, boxesOverlap} from './ramps.mjs';
 import {settings, isImperial} from './settings.mjs';
 import * as C from './course.mjs';
+import {portalRoute, insertPortalClimb, insertedPosition, portalChoices} from './portal.mjs';
 import {formatDistance, formatElevation, formatGrade, toText, metersPerMile} from './units.mjs';
 
 const doc = document.documentElement;
@@ -153,8 +154,9 @@ async function buildRouteCourse(state, key, request) {
     const routeSegments = (route.segments || []).filter(x => !x.weldOnly);
     const segmentNames = await getSegmentNames(Array.from(new Set(routeSegments.map(x => x.id))));
     const layout = C.assembleRoute(route, {eventLaps, distance, minLaps: neededLaps(route, state), segmentNames});
-    return {key, mode: 'route', routeId, name: route.name, courseId: route.courseId ?? state.courseId,
-            eventLaps, retryAt, ...layout};
+    const info = {key, mode: 'route', routeId, name: route.name, courseId: route.courseId ?? state.courseId,
+                  eventLaps, retryAt};
+    return (await withPortalClimb({...info, ...layout})) || {...info, ...layout};
 }
 
 async function buildRoadCourse(state, key) {
@@ -203,6 +205,107 @@ async function roadSegments(state, road, total) {
     return segments;
 }
 
+// The ride to a Climb Portal: {roadId} of the climb picked for this ride (by: 'rider' or 'helper'),
+// done once the portal was entered (or the list was closed).
+let portalPick = null;
+let portalDone = false;
+let portalList = null;  // the climbs to choose from
+
+// The route with the chosen portal climb in it, or null (not a portal route, or none chosen yet).
+async function withPortalClimb(route) {
+    const portal = portalRoute(route.routeId);
+    if (!portal || portalDone || !portalPick || typeof common.getRoad !== 'function') {
+        return null;
+    }
+    const {roadId} = portalPick;
+    try {
+        const road = await common.getRoad('portal', roadId);
+        if (!road || !road.distances || !road.elevations) {
+            return null;
+        }
+        // The difficulty isn't known until the rider is on the climb
+        const {name, start, end, distances, elevations} = portalClimb(road, roadId, false, 1);
+        const on = distances.map((x, i) => i).filter(i => distances[i] >= start && distances[i] <= end);
+        const course = insertPortalClimb(route, portal.at, {
+            name, distances: on.map(i => distances[i]), elevations: on.map(i => elevations[i])});
+        return course && {...course, portalRoadId: roadId};
+    } catch(e) {
+        console.warn('Hill Radar: portal climb lookup failed', e);
+        return null;
+    }
+}
+
+// On the way to the portal, with the climb (still) to choose
+function choosingPortalClimb() {
+    if (!course || course.mode !== 'route' || course.insert || portalDone) {
+        return false;
+    }
+    const portal = portalRoute(course.routeId);
+    const pos = portal && coursePosition(lastState);
+    return !!portal && !portalPick && (pos == null || pos < portal.at);
+}
+
+async function loadPortalList() {
+    if (portalList || typeof common.getRoads !== 'function') {
+        return;
+    }
+    portalList = [];
+    try {
+        portalList = portalChoices(await common.getRoads('portal'), portalClimbs, portalRoute(course?.routeId)?.worldId);
+    } catch(e) {
+        console.warn('Hill Radar: portal climbs lookup failed', e);
+        portalList = null;
+        return;
+    }
+    render();
+}
+
+async function pickPortalClimb(pick) {
+    portalPick = pick;
+    const from = course;
+    if (!from || from.mode !== 'route') {
+        return;
+    }
+    const plain = from.insert ? {...from, ...from.plain, insert: undefined, plain: undefined, portalRoadId: undefined} : from;
+    const next = pick ? await withPortalClimb(plain) : plain;
+    if (course !== from || portalPick !== pick) {
+        return;  // another ride, route or choice by now
+    }
+    if (!next) {
+        portalPick = null;  // no road data for it: back to the list
+        render();
+        return;
+    }
+    course = next;
+    previewIndex = null;
+    effort = finished = null;
+    detect();
+    render();
+}
+
+// Optional: a program on this computer that reads the climb from Zwift's log (off by default).
+const portalHelperUrl = 'http://127.0.0.1:8787/gear';
+let portalHelperNext = 0;
+
+async function askPortalHelper(self) {
+    if (!self || !settings().portalHelper || Date.now() < portalHelperNext || portalPick?.by === 'rider' ||
+        portalDone || !course || !portalRoute(course.routeId)) {
+        return;
+    }
+    portalHelperNext = Date.now() + 3000;
+    const from = course;
+    let roadId;
+    try {
+        const r = await fetch(portalHelperUrl, {cache: 'no-store', signal: AbortSignal.timeout(2000)});
+        roadId = (await r.json()).portal;
+    } catch(e) {
+        return;  // not running
+    }
+    if (roadId >= 10000 && course === from && portalPick?.by !== 'rider' && portalPick?.roadId !== roadId) {
+        await pickPortalClimb({roadId, by: 'helper'});
+    }
+}
+
 async function buildPortalCourse(state, key) {
     if (typeof common.getRoad !== 'function') {
         return null;
@@ -211,31 +314,35 @@ async function buildPortalCourse(state, key) {
     if (!road || !road.distances || !road.elevations) {
         return null;
     }
-    const {distances, elevations: fullElevations} = C.roadProfile(road, state.reverse);
+    return {key, mode: 'road', portal: true, road, reverse: !!state.reverse,
+            ...portalClimb(road, state.roadId, state.reverse, portalScale(state))};
+}
+
+// A portal road's profile and the climb on it, at a difficulty (scale 1 = 100%).
+function portalClimb(road, roadId, reverse, scale) {
+    const {distances, elevations: fullElevations} = C.roadProfile(road, reverse);
     // The climb runs from the bottom to Zwift's finish gate, not the flat run-out past it.
     // Sauce 2.3+ gives the gate's position and the climb's name; otherwise end at the top.
     const total = distances[distances.length - 1];
-    let end = portalGateDistance(road, total, !!state.reverse);
+    let end = portalGateDistance(road, total, !!reverse);
     const gate = end != null;
     if (!gate) {
         end = portalClimbEnd(distances, fullElevations);
     }
     const start = portalClimbStart(distances, fullElevations, end);
     // Difficulty scales the gradient, so scale the height gained from the bottom.
-    const scale = portalScale(state);
     const base = fullElevations[0];
     const elevations = fullElevations.map(x => base + (x - base) * scale);
     // Older Sauce: known climbs are named from a list; newer ones are recognised by
     // actually climbing. Other portal roads get normal detection.
-    const info = portalClimbs[state.roadId];
+    const info = portalClimbs[roadId];
     const length = end - start;
     const top = Math.max(...elevations.filter((x, i) => distances[i] >= start && distances[i] <= end));
     const gain100 = (top - (elevations[distances.indexOf(start)] ?? base)) / scale;  // at 100% difficulty
     const isClimb = !!road.portalName || !!info || (gain100 >= 10 && length > 0 && gain100 / length >= 0.01);
     const name = road.portalName || (info ? info[0] : isClimb ? 'Climb Portal climb' : 'Climb Portal');
     const segments = isClimb ? [{name, start, end, always: true}] : [];
-    return {key, mode: 'road', portal: true, portalClimb: isClimb, scale, name, road, reverse: !!state.reverse,
-            gate, distances, elevations, segments};
+    return {portalClimb: isClimb, scale, name, gate, start, end, distances, elevations, segments};
 }
 
 // Distance along the portal road to Zwift's finish gate (Sauce 2.3+), or undefined.
@@ -288,7 +395,7 @@ function routePosition(state) {
     const recent = lastPosition && lastPosition.base === baseKey(course.key) &&
         Date.now() - lastPosition.time < 30000 ? lastPosition : null;
     const ridden = recent ? Math.max(0, state.distance - recent.distance) || 0 : 0;
-    const {pos, source} = C.routePosition(course, state, recent ? recent.pos : null, ridden);
+    const {pos, source} = C.routePosition(course.plain || course, state, recent ? recent.pos : null, ridden);
     positionSource = source;
     return pos;
 }
@@ -302,7 +409,7 @@ function coursePosition(state) {
         const pos = routePosition(state);
         if (pos != null && Number.isFinite(pos)) {
             lastPosition = {pos, time: Date.now(), base: baseKey(course.key), distance: state.distance};
-            return pos;
+            return insertedPosition(course, pos);
         }
         return null;
     }
@@ -393,6 +500,12 @@ async function onWatching(ad) {
         history.clear();
         failedBuild = null;
         building = null;
+        portalPick = null;
+        portalDone = false;
+        portalHelperNext = 0;
+    }
+    if (isPortal(state)) {
+        portalDone = true;
     }
     if (ad.athlete && ad.athlete.weight > 0) {
         lastWeight = ad.athlete.weight;
@@ -405,6 +518,7 @@ async function onWatching(ad) {
         effort = finished = null;
         summary = null;
         course = null;
+        portalList = null;
         detect();
     }
     if (building && building.key !== key) {
@@ -413,6 +527,7 @@ async function onWatching(ad) {
     if (course && course.key === key) {
         learnRideStart(state);
         updateFinish(state);
+        askPortalHelper(ad.self);
     }
     const recentlyFailed = failedBuild && failedBuild.key === key && Date.now() - failedBuild.time < 15000;
     const outdated = !course || course.key !== key || (course.retryAt != null && Date.now() >= course.retryAt);
@@ -880,6 +995,11 @@ function updateNearbySubscription() {
 }
 
 function otherRiderPosition(state, ref) {
+    if (course.insert) {
+        // Riders on the route; the ones in the portal are on another road
+        const {at, extra} = course.insert;
+        return insertedPosition(course, C.otherRiderPosition(course.plain, state, ref > at ? Math.max(at, ref - extra) : ref));
+    }
     return C.otherRiderPosition(course, state, ref);
 }
 
@@ -1024,6 +1144,22 @@ function lapOf(distance) {
 
 function routeListClimbs(pos, positionUnknown) {
     return C.routeListClimbs(course, climbs, pos, positionUnknown);
+}
+
+function renderPortalPick(el) {
+    setRows(el.querySelector('.rows'), (portalList || []).map(x => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.dataset.road = x.roadId;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = x.name;
+        const label = document.createElement('span');
+        label.className = 'portal-label';
+        label.textContent = x.label || '';
+        row.append(name, label);
+        return row;
+    }));
 }
 
 function renderRouteList(pos, positionUnknown) {
@@ -1187,6 +1323,15 @@ function render() {
             }
         }
     }
+    const portalEl = content.querySelector('.portal-pick');
+    const choosing = choosingPortalClimb() && !showList && previewIndex == null;
+    portalEl.hidden = !choosing;
+    if (choosing) {
+        loadPortalList();
+        renderPortalPick(portalEl);
+        message = climb ? message : '';
+    }
+    content.querySelector('.portal-change').hidden = !(course?.insert && climb?.segment?.always);
     renderDebug(state, pos, positionUnknown);
     trackEffort(state, pos, positionUnknown);
     const summaryEl = content.querySelector('.summary');
@@ -1229,7 +1374,8 @@ function render() {
     const hideIdle = !climb && !showSummary && !!s.hideWhenIdle;
     content.classList.toggle('hide-idle', hideIdle);
     content.classList.toggle('keep-remaining', hideIdle && !!s.keepRemaining);
-    renderRemaining(content.querySelector('.route-remaining'), renderPos, s.remainingScope, imperial,
+    // While the portal climb is still to be chosen, what's left would be wrong without it
+    renderRemaining(content.querySelector('.route-remaining'), renderPos, choosing ? 'off' : s.remainingScope, imperial,
                     noneLeft && !!idleEl.textContent && !hideIdle);
     // Later climbs, all of them: the setting is how many rows show, and the list scrolls for the
     // rest. While the summary covers the climb view, the next climb is listed too.
@@ -1258,7 +1404,8 @@ function render() {
         (previewing ? 'Preview · ' : '') +
         `${climbNumberText(climb)} · max ${toText(formatGrade(climb.maxGrade, 0))}` +
         (positionUnknown && !previewing ? ' · position unknown' : '') +
-        (course.routeMissing ? ' · this road only' : '');
+        (course.routeMissing ? ' · this road only' : '') +
+        (course.insert && climb.segment?.always ? ' · at 100%' : '');
     // "Starts at" (from the route start) when we can't say how far away it is
     const showAt = positionUnknown || (progress.state === 'approaching' && progress.toStart == null);
     if (progress.state === 'climbing') {
@@ -1501,6 +1648,20 @@ export async function main() {
             }
         });
     }
+    document.querySelector('.portal-pick .rows').addEventListener('pointerdown', ev => {
+        const row = ev.target.closest('.row[data-road]');
+        if (row && ev.button === 0) {
+            pickPortalClimb({roadId: Number(row.dataset.road), by: 'rider'});
+        }
+    });
+    document.querySelector('.portal-pick-close').addEventListener('click', () => {
+        portalDone = true;
+        render();
+    });
+    document.querySelector('.portal-change').addEventListener('click', () => {
+        portalHelperNext = Infinity;  // the rider says it's another one
+        pickPortalClimb(null);
+    });
     document.getElementById('route-climbs-button').addEventListener('click', () => {
         showList = !showList;
         render();

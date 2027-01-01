@@ -26,6 +26,7 @@ const defaults = {
     showGradeLabels: true,
     dimCompleted: true,
     showSegmentFlags: true,
+    portalHelper: false,
     showRiders: false,
     colorGradeNumber: false,
     fontScale: 1,

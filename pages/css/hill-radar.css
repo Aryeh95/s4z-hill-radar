@@ -397,6 +397,20 @@ html:not(.settings-page) body {
     display: none;
 }
 
+.portal-change {
+    cursor: pointer;
+    padding: 0 0.3em;
+    text-decoration: underline;
+}
+
+.portal-change[hidden] {
+    display: none;
+}
+
+.portal-label {
+    opacity: 0.8;
+}
+
 .climb.previewing .climb-header {
     font-style: italic;
 }

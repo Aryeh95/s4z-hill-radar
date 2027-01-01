@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Climb Portal
+- See the portal climb while you're still riding to the portal. Pick your climb from the list, and its profile and the distance to it show as for any climb ahead.
+
 ## 0.7.0 (2026-12-31)
 
 ### Looking ahead

@@ -54,6 +54,10 @@
                         <key>Include gentle climbs (1.5%+)</key>
                         <input type="checkbox" name="gentleClimbs"/>
                     </label>
+                    <label title="Off: pick the climb from a list while riding to the portal. On: also ask a helper program on this computer (port 8787) that reads the climb from Zwift's log. Without such a program it does nothing.">
+                        <key>Get the portal climb from a local helper</key>
+                        <input type="checkbox" name="portalHelper"/>
+                    </label>
                     <label title="Show the next climb only when it is this close (km or mi, matching your units). 0 always shows the next climb.">
                         <key>Show next climb within <span data-distance-unit></span></key>
                         <input type="number" name="approachDistance" min="0" max="100" step="0.5" style="--size: 6"/>

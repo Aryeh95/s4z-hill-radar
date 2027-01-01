@@ -69,6 +69,10 @@ Detection works on routes and events (including multi-lap and distance-based eve
 
 The portal climb is shown as one climb with its name (e.g. Ski Lift Climb, Cauberg). The gradients and elevation follow your Climb Portal difficulty setting, the same way Zwift scales them, so at 50% difficulty an 8% climb shows as 4%. Like Zwift, the climb ends at the finish gate, so the flat run-out past it isn't counted. Climb names and finish gates come from Sauce (2.3 or newer).
 
+**On the way to the portal**, Sauce knows the route but not which climb you chose, so Hill Radar shows a list: pick your climb and it's shown ahead of you with its profile and the distance to it. The scheduled climb is at the top when known. Your pick lasts for the ride; click **change** to choose another, or ✕ to close the list. The climb is shown at 100% until you enter the portal, because your difficulty isn't known before that. Route remaining counts the climb, the way back down and the rest of the route.
+
+**Get the portal climb from a local helper** (off by default) picks the climb for you if you run a program that reads it from Zwift's log and answers at `http://127.0.0.1:8787/gear` with `{"portal": <road id>}`. Hill Radar doesn't include one.
+
 ### Video routes
 
 Zwift's video routes (Zwift Plus) work like the Climb Portal: each route is one road, shown with its climbs, live stats and summary as on any route. Climbs are named after the route's KOMs, as in the game (e.g. River Rising and Onion Climb on Colorado River Sunrise, Kiva Climb and Overlook Climb on The Hogsback, Coll dels Reis on Sa Calobra), and start earlier than the KOM where the climbing does, with the segment's start marked. Climbs without a KOM are numbered. A few very short KOMs (e.g. San Miguel Kicker, 357 m) are too small to count as climbs. Until Sauce has the video routes' road data, Hill Radar uses its own copy of the routes released so far (`pages/src/video-roads.mjs`); routes Zwift adds later need a Hill Radar update. Video routes need Sauce 2.4.0-alpha.7 or newer.
