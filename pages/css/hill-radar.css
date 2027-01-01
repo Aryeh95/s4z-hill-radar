@@ -455,6 +455,7 @@ html:not(.settings-page) body {
 
 .route-list .row {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 0.5em;
     white-space: nowrap;
